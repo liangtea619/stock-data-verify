@@ -105,43 +105,40 @@ def build_industry_ranking(stocks: list[dict]) -> list[dict]:
     return sorted(result, key=lambda x: (-x["count"], x["name"]))
 
 
-def build_concept_ranking(stocks: list[dict], max_boards: int = 80) -> list[dict]:
-    """反查概念板块成分股，统计涨停数。同花顺接口不可用则返回空列表。"""
+def build_concept_ranking(stocks: list[dict]) -> list[dict]:
+    """概念榜：同花顺概念板块的龙头股，与涨停股按名称匹配。
+
+    海外 runner 上东财概念成分接口被限流/502，同花顺也无成分接口，
+    因此用「概念板块龙头股」与涨停股做名称交集，给出保守的涨停归属。
+    """
     try:
         summary = retry(lambda: ak.stock_board_concept_summary_ths(), times=2)
         if summary is None or summary.empty:
             return []
         name_col = "概念名称" if "概念名称" in summary.columns else summary.columns[1]
-        concepts = [str(x).strip() for x in summary[name_col].tolist() if str(x).strip()][:max_boards]
+        leader_col = "龙头股" if "龙头股" in summary.columns else None
     except Exception as exc:  # noqa: BLE001
         log(f"  概念板块列表获取失败：{type(exc).__name__}: {str(exc)[:80]}")
         return []
 
-    zt_map = {s["code"]: s for s in stocks}
+    # 涨停股按名称索引（同花顺龙头股字段是名称不是代码）
+    zt_by_name = {s["name"]: s for s in stocks}
     ranking: list[dict] = []
-    for i, concept in enumerate(concepts, 1):
-        try:
-            cons = ak.stock_board_concept_cons_ths(symbol=concept)
-            if cons is None or cons.empty:
-                continue
-            code_col = "代码" if "代码" in cons.columns else cons.columns[0]
-            codes = {str(x).zfill(6) for x in cons[code_col].tolist()}
-            hit = [zt_map[c] for c in codes if c in zt_map]
-            if hit:
-                ranking.append({
-                    "name": concept,
-                    "count": len(hit),
-                    "stocks": [
-                        {"code": x["code"], "name": x["name"], "streak": x["streak"]}
-                        for x in sorted(hit, key=lambda y: -y["streak"])
-                    ],
-                })
-            if i % 10 == 0:
-                log(f"  概念进度 {i}/{len(concepts)}，命中 {len(ranking)} 个板块")
-            time.sleep(0.3)  # 限速，避免被同花顺封
-        except Exception as exc:  # noqa: BLE001
-            log(f"  概念 {concept} 跳过：{type(exc).__name__}: {str(exc)[:60]}")
-    return sorted(ranking, key=lambda x: (-x["count"], x["name"]))
+    for _, row in summary.iterrows():
+        concept = str(row.get(name_col, "")).strip()
+        leader = str(row.get(leader_col, "")).strip() if leader_col else ""
+        if not concept or not leader:
+            continue
+        hit = zt_by_name.get(leader)
+        if not hit:
+            continue
+        ranking.append({
+            "name": concept,
+            "count": 1,
+            "stocks": [{"code": hit["code"], "name": hit["name"], "streak": hit["streak"]}],
+            "event": str(row.get("驱动事件", "")).strip()[:60],
+        })
+    return sorted(ranking, key=lambda x: x["name"])
 
 
 def atomic_write(payload: dict) -> None:

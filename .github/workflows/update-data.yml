@@ -71,6 +71,9 @@ jobs:
       - name: Generate stock data
         run: python scripts/generate_data.py --shard ${{ steps.shard.outputs.value }} --shards 5 --days 120
 
+      - name: Generate board limit-up ranking
+        run: python scripts/generate_boards.py
+
       - name: Validate generated JSON
         run: |
           python - <<'PY'
@@ -82,6 +85,10 @@ jobs:
           assert len(files) >= 1000, f"too few data files: {len(files)}"
           print(f"OK: index count={index['count']}, ready={index.get('readyCount')}, files={len(files)}")
           print(f"generatedAt={index['generatedAt']}, shard={index.get('shard')}/{index.get('shards')}")
+          boards = json.loads(Path('data/boards.json').read_text(encoding='utf-8'))
+          assert len(boards['industry']) > 0, "empty industry ranking"
+          print(f"boards: tradeDate={boards['tradeDate']}, limitUp={boards['limitUpCount']}, "
+                f"industry={len(boards['industry'])}, concept={len(boards['concept'])}")
           PY
 
       - name: Commit and push if changed
