@@ -1,11 +1,12 @@
 name: Update Stock Data
 
 # 全 A 股分片轮转（5000+ 只）：
-#   index.json 每次写全量行情快照，详情按 int(code) % 5 分片，工作日各抓一片
-#   双时间点兜底（GitHub schedule 高峰期可能延迟或丢弃）：
-#     北京时间 17:30（UTC 09:30）主时间点
-#     北京时间 20:00（UTC 12:00）备时间点
-# 分片自动按 UTC 星期算（周一=0 ... 周五=4）；手动触发可指定 shard 做首次初始化。
+#   index.json 每次写全量行情快照，详情按 int(code) % 10 分片
+#   每次运行强制刷新当日涨停股详情（涨停优先）
+#   双时间点各跑一片，5 天覆盖 10 片：
+#     北京时间 17:30（UTC 09:30）主时间点 → shard 0-4（按星期）
+#     北京时间 20:00（UTC 12:00）备时间点 → shard 5-9（按星期）
+# 手动触发可指定 shard（0-9）做首次初始化。
 # 脚本幂等：数据无变化时不提交，双触发不会产生重复 commit。
 on:
   schedule:
@@ -54,6 +55,7 @@ jobs:
         run: |
           INPUT="${{ github.event.inputs.shard }}"
           ALL="${{ github.event.inputs.all_shards }}"
+          SCHEDULE="${{ github.event.schedule }}"
           if [ "$ALL" = "true" ]; then
             echo "value=-1" >> "$GITHUB_OUTPUT"
             echo "label=ALL (full init)" >> "$GITHUB_OUTPUT"
@@ -61,15 +63,22 @@ jobs:
             echo "value=$INPUT" >> "$GITHUB_OUTPUT"
             echo "label=manual $INPUT" >> "$GITHUB_OUTPUT"
           else
-            DOW=$(date -u +%u)         # 1=Mon ... 7=Sun
-            SHARD=$((DOW - 1))          # 0=Mon ... 4=Fri
+            DOW=$(date -u +%u)          # 1=Mon ... 7=Sun
+            IDX=$((DOW - 1))            # 0=Mon ... 4=Fri
+            if [ "$SCHEDULE" = "0 12 * * 1-5" ]; then
+              SHARD=$((IDX + 5))        # 备时间点 → 5-9
+              SLOT=backup
+            else
+              SHARD=$IDX                # 主时间点 → 0-4
+              SLOT=primary
+            fi
             echo "value=$SHARD" >> "$GITHUB_OUTPUT"
-            echo "label=auto($DOW)=$SHARD" >> "$GITHUB_OUTPUT"
+            echo "label=auto($SLOT,$DOW)=$SHARD" >> "$GITHUB_OUTPUT"
           fi
           echo "Shard: $(cat "$GITHUB_OUTPUT")"
 
       - name: Generate stock data
-        run: python scripts/generate_data.py --shard ${{ steps.shard.outputs.value }} --shards 5 --days 120
+        run: python scripts/generate_data.py --shard ${{ steps.shard.outputs.value }} --shards 10 --days 120
 
       - name: Generate board limit-up ranking
         run: python scripts/generate_boards.py
@@ -82,7 +91,7 @@ jobs:
           index = json.loads(Path('data/index.json').read_text(encoding='utf-8'))
           assert index['count'] >= 4000, f"too few stocks: {index['count']}"
           files = list(Path('data').glob('*.json'))
-          assert len(files) >= 1000, f"too few data files: {len(files)}"
+          assert len(files) >= 400, f"too few data files: {len(files)}"
           print(f"OK: index count={index['count']}, ready={index.get('readyCount')}, files={len(files)}")
           print(f"generatedAt={index['generatedAt']}, shard={index.get('shard')}/{index.get('shards')}")
           boards = json.loads(Path('data/boards.json').read_text(encoding='utf-8'))

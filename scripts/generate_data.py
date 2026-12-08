@@ -2,14 +2,16 @@
 """生成股票分析 App 所需的静态 JSON 数据（全 A 股分片轮转）。
 
 用法：
-    python scripts/generate_data.py [--shard N] [--shards 5] [--days 120]
+    python scripts/generate_data.py [--shard N] [--shards 10] [--days 120]
 
 分片策略：
     index.json 每次运行都写全量行情快照（腾讯 spot 一次拿 5500+ 只，约 25s）；
     K 线/财务详情按 int(code) % shards == shard 分片抓取，每周轮转一遍；
     未轮到的分片保留旧详情文件，App 端始终能看到全部股票。
-    定时 workflow 用 UTC 星期几自动选分片（周一=0 ... 周五=4）。
-    首次初始化：手动触发 5 次，分别传 shard=0,1,2,3,4。
+    **每次运行额外强制刷新当日涨停股详情**（涨停池 stock_zt_pool_em），
+    确保涨停股天天最新，不受分片轮转影响。涨停股排到抓取队首，失败不影响常规分片。
+    定时 workflow 双时间点各跑一片：UTC 09:30 跑 0-4，UTC 12:00 跑 5-9（按星期）。
+    首次初始化：手动触发 10 次，shard=0..9（或用 all_shards 一次跑完）。
 
 数据源：行情/估值用腾讯 spot（ak.stock_zh_a_spot_tx，含 PE-TTM/PB/市值），
 K 线用新浪（ak.stock_zh_a_hist_sina），财务用 AkShare 摘要接口。
@@ -113,6 +115,25 @@ def fetch_stock_list() -> list[dict]:
     return rows
 
 
+def fetch_limit_up_codes() -> list[str]:
+    """取最近交易日涨停股代码，用于强制刷新（涨停优先）。失败返回空列表不影响主流程。"""
+    from datetime import timedelta
+    log("拉取涨停池（涨停股强制刷新）...")
+    today = datetime.now()
+    for back in range(0, 8):
+        day = (today - timedelta(days=back)).strftime("%Y%m%d")
+        try:
+            df = retry(lambda d=day: ak.stock_zt_pool_em(date=d), times=2, wait=1.0)
+            if df is not None and not df.empty and "代码" in df.columns:
+                codes = [str(x).zfill(6) for x in df["代码"].tolist()]
+                log(f"  交易日 {day}，涨停 {len(codes)} 只")
+                return codes
+        except Exception as exc:  # noqa: BLE001
+            log(f"  {day} 涨停池不可用：{type(exc).__name__}")
+    log("  涨停池近 8 日无数据，跳过涨停强制刷新")
+    return []
+
+
 def fetch_kline(code: str, days: int) -> list[dict]:
     symbol = sina_symbol(code)
     df = retry(lambda: ak.stock_zh_a_hist_sina(symbol=symbol))
@@ -182,7 +203,7 @@ def main() -> int:
         "--shard", type=int, default=-1,
         help="分片编号 0..shards-1；-1 表示处理全部（首次初始化用，耗时长）",
     )
-    parser.add_argument("--shards", type=int, default=5, help="分片总数，默认 5")
+    parser.add_argument("--shards", type=int, default=10, help="分片总数，默认 10")
     args = parser.parse_args()
 
     DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -202,11 +223,23 @@ def main() -> int:
         stock["ready"] = (DATA_DIR / f"{stock['code']}.json").exists()
 
     if args.shard >= 0:
-        targets = [s for s in stocks if int(s["code"]) % args.shards == args.shard]
-        log(f"分片 {args.shard}/{args.shards}：本片 {len(targets)} 只，全量 {len(stocks)} 只")
+        shard_stocks = [s for s in stocks if int(s["code"]) % args.shards == args.shard]
+        log(f"分片 {args.shard}/{args.shards}：本片 {len(shard_stocks)} 只，全量 {len(stocks)} 只")
     else:
-        targets = stocks
-        log(f"全量模式：{len(targets)} 只")
+        shard_stocks = stocks
+        log(f"全量模式：{len(shard_stocks)} 只")
+
+    # 涨停股强制刷新：排到队首，与本片去重（涨停股可能不在本片）
+    limit_codes = set(fetch_limit_up_codes())
+    code_index = {s["code"]: s for s in stocks}
+    priority = [code_index[c] for c in limit_codes if c in code_index]
+    seen: set[str] = set()
+    targets: list[dict] = []
+    for s in priority + shard_stocks:  # 涨停股在前
+        if s["code"] not in seen:
+            seen.add(s["code"])
+            targets.append(s)
+    log(f"本轮共抓 {len(targets)} 只（分片 {len(shard_stocks)} + 涨停优先 {len(priority)}，去重后）")
 
     ok = 0
     failed = 0
