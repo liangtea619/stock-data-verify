@@ -106,39 +106,36 @@ def build_industry_ranking(stocks: list[dict]) -> list[dict]:
 
 
 def build_concept_ranking(stocks: list[dict]) -> list[dict]:
-    """概念榜：同花顺概念板块的龙头股，与涨停股按名称匹配。
+    """概念榜：同花顺概念板块的题材热度（驱动事件 + 成分股数量）。
 
-    海外 runner 上东财概念成分接口被限流/502，同花顺也无成分接口，
-    因此用「概念板块龙头股」与涨停股做名称交集，给出保守的涨停归属。
+    海外 runner 上东财概念成分接口被限流/502，同花顺龙头股字段是 `--` 占位符，
+    无法算「概念涨停数」。因此退而求其次：展示按成分股数量排序的活跃概念，
+    count 字段复用为成分股数量，App 端标注为「题材热度」而非涨停数。
     """
     try:
         summary = retry(lambda: ak.stock_board_concept_summary_ths(), times=2)
         if summary is None or summary.empty:
             return []
-        name_col = "概念名称" if "概念名称" in summary.columns else summary.columns[1]
-        leader_col = "龙头股" if "龙头股" in summary.columns else None
     except Exception as exc:  # noqa: BLE001
         log(f"  概念板块列表获取失败：{type(exc).__name__}: {str(exc)[:80]}")
         return []
 
-    # 涨停股按名称索引（同花顺龙头股字段是名称不是代码）
-    zt_by_name = {s["name"]: s for s in stocks}
     ranking: list[dict] = []
     for _, row in summary.iterrows():
-        concept = str(row.get(name_col, "")).strip()
-        leader = str(row.get(leader_col, "")).strip() if leader_col else ""
-        if not concept or not leader:
+        concept = str(row.get("概念名称", "")).strip()
+        if not concept:
             continue
-        hit = zt_by_name.get(leader)
-        if not hit:
-            continue
+        try:
+            members = int(float(row.get("成分股数量", 0)))
+        except (TypeError, ValueError):
+            members = 0
         ranking.append({
             "name": concept,
-            "count": 1,
-            "stocks": [{"code": hit["code"], "name": hit["name"], "streak": hit["streak"]}],
-            "event": str(row.get("驱动事件", "")).strip()[:60],
+            "count": members,
+            "stocks": [],
+            "event": str(row.get("驱动事件", "")).strip()[:80],
         })
-    return sorted(ranking, key=lambda x: x["name"])
+    return sorted(ranking, key=lambda x: -x["count"])[:30]
 
 
 def atomic_write(payload: dict) -> None:
