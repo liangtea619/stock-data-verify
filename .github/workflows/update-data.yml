@@ -1,15 +1,27 @@
 name: Update Stock Data
 
-# 工作日收盘后抓数，双时间点兜底（GitHub schedule 高峰期可能延迟或丢弃）：
-#   北京时间 17:30（UTC 09:30）主时间点
-#   北京时间 20:00（UTC 12:00）备时间点
+# 全 A 股分片轮转（5000+ 只）：
+#   index.json 每次写全量行情快照，详情按 int(code) % 5 分片，工作日各抓一片
+#   双时间点兜底（GitHub schedule 高峰期可能延迟或丢弃）：
+#     北京时间 17:30（UTC 09:30）主时间点
+#     北京时间 20:00（UTC 12:00）备时间点
+# 分片自动按 UTC 星期算（周一=0 ... 周五=4）；手动触发可指定 shard 做首次初始化。
 # 脚本幂等：数据无变化时不提交，双触发不会产生重复 commit。
-# 公开仓库的 Actions 分钟完全免费；单次约 2-5 分钟。
 on:
   schedule:
     - cron: '30 9 * * 1-5'   # 周一至周五 UTC 09:30 = 北京 17:30
     - cron: '0 12 * * 1-5'   # 周一至周五 UTC 12:00 = 北京 20:00
   workflow_dispatch:
+    inputs:
+      shard:
+        description: '分片编号 0-4（留空则按当天星期自动选择）'
+        required: false
+        default: ''
+      all_shards:
+        description: '全量初始化：忽略 shard，跑全部 5 片（耗时约 10 小时，接近上限，慎用）'
+        required: false
+        default: 'false'
+        type: boolean
 
 permissions:
   contents: write
@@ -21,7 +33,7 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 360
 
     steps:
       - name: Check out repository
@@ -37,8 +49,27 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install akshare
 
+      - name: Resolve shard
+        id: shard
+        run: |
+          INPUT="${{ github.event.inputs.shard }}"
+          ALL="${{ github.event.inputs.all_shards }}"
+          if [ "$ALL" = "true" ]; then
+            echo "value=-1" >> "$GITHUB_OUTPUT"
+            echo "label=ALL (full init)" >> "$GITHUB_OUTPUT"
+          elif [ -n "$INPUT" ]; then
+            echo "value=$INPUT" >> "$GITHUB_OUTPUT"
+            echo "label=manual $INPUT" >> "$GITHUB_OUTPUT"
+          else
+            DOW=$(date -u +%u)         # 1=Mon ... 7=Sun
+            SHARD=$((DOW - 1))          # 0=Mon ... 4=Fri
+            echo "value=$SHARD" >> "$GITHUB_OUTPUT"
+            echo "label=auto($DOW)=$SHARD" >> "$GITHUB_OUTPUT"
+          fi
+          echo "Shard: $(cat "$GITHUB_OUTPUT")"
+
       - name: Generate stock data
-        run: python scripts/generate_data.py --limit 40 --days 120
+        run: python scripts/generate_data.py --shard ${{ steps.shard.outputs.value }} --shards 5 --days 120
 
       - name: Validate generated JSON
         run: |
@@ -46,11 +77,11 @@ jobs:
           import json
           from pathlib import Path
           index = json.loads(Path('data/index.json').read_text(encoding='utf-8'))
-          assert index['count'] >= 30, f"too few stocks: {index['count']}"
+          assert index['count'] >= 4000, f"too few stocks: {index['count']}"
           files = list(Path('data').glob('*.json'))
-          assert len(files) >= 30, f"too few data files: {len(files)}"
-          print(f"OK: index count={index['count']}, data files={len(files)}")
-          print(f"generatedAt={index['generatedAt']}")
+          assert len(files) >= 1000, f"too few data files: {len(files)}"
+          print(f"OK: index count={index['count']}, ready={index.get('readyCount')}, files={len(files)}")
+          print(f"generatedAt={index['generatedAt']}, shard={index.get('shard')}/{index.get('shards')}")
           PY
 
       - name: Commit and push if changed
@@ -61,7 +92,7 @@ jobs:
           if git diff --cached --quiet; then
             echo "No data changes to commit."
           else
-            git commit -m "chore: update stock data $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            git commit -m "chore: update stock data shard ${{ steps.shard.outputs.label }} $(date -u +%Y-%m-%dT%H:%M:%SZ)"
             git push
             echo "Pushed updated data."
           fi

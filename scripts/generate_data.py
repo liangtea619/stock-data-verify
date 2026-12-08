@@ -1,8 +1,15 @@
 #!/usr/bin/env python3
-"""生成 Flutter 应用所需的静态 JSON 数据。
+"""生成股票分析 App 所需的静态 JSON 数据（全 A 股分片轮转）。
 
 用法：
-    python scripts/generate_data.py [--limit 40] [--days 120]
+    python scripts/generate_data.py [--shard N] [--shards 5] [--days 120]
+
+分片策略：
+    index.json 每次运行都写全量行情快照（腾讯 spot 一次拿 5500+ 只，约 25s）；
+    K 线/财务详情按 int(code) % shards == shard 分片抓取，每周轮转一遍；
+    未轮到的分片保留旧详情文件，App 端始终能看到全部股票。
+    定时 workflow 用 UTC 星期几自动选分片（周一=0 ... 周五=4）。
+    首次初始化：手动触发 5 次，分别传 shard=0,1,2,3,4。
 
 数据源：行情/估值用腾讯 spot（ak.stock_zh_a_spot_tx，含 PE-TTM/PB/市值），
 K 线用新浪（ak.stock_zh_a_hist_sina），财务用 AkShare 摘要接口。
@@ -71,20 +78,7 @@ def sina_symbol(code: str) -> str:
     return f"sz{code}"
 
 
-# 沪深蓝筹白名单：保证展示的是有代表性的标的，且新浪 K 线接口都支持
-BLUECHIPS = [
-    "600519", "601318", "600036", "601899", "600030",
-    "000858", "000333", "000651", "002594", "300750",
-    "601012", "600900", "601288", "601398", "600276",
-    "002415", "600887", "601668", "600309", "000001",
-    "601857", "600028", "601088", "600050", "601766",
-    "600000", "601601", "601628", "000002", "002027",
-    "600104", "000725", "002230", "603259", "300059",
-    "002714", "600438", "601138", "603501", "688981",
-]
-
-
-def fetch_stock_list(limit: int) -> list[dict]:
+def fetch_stock_list() -> list[dict]:
     """腾讯 spot 一次拿全价格/涨跌幅/PE-TTM/PB/市值，比新浪源字段更全。"""
     log("拉取 A 股行情快照（腾讯源，含 PE/PB/市值）...")
     df = retry(ak.stock_zh_a_spot_tx)
@@ -101,12 +95,6 @@ def fetch_stock_list(limit: int) -> list[dict]:
     df["code"] = df["code"].astype(str).str.replace(r"^(sh|sz|bj)", "", regex=True)
     df = df[df["code"].str.startswith(("0", "2", "3", "6", "9"))]
     df = df[~df["name"].astype(str).str.contains("ST", na=False)]
-
-    if limit <= len(BLUECHIPS):
-        whitelist = BLUECHIPS[:limit]
-    else:
-        whitelist = BLUECHIPS + [c for c in df["code"] if c not in BLUECHIPS][: limit - len(BLUECHIPS)]
-    df = df[df["code"].isin(whitelist)].drop_duplicates(subset=["code"]).head(limit)
 
     rows = []
     for _, r in df.iterrows():
@@ -188,16 +176,20 @@ def atomic_write(path: Path, payload: dict) -> None:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="生成股票分析 App 静态数据")
-    parser.add_argument("--limit", type=int, default=40, help="股票数量，默认 40")
+    parser = argparse.ArgumentParser(description="生成股票分析 App 静态数据（全 A 股分片）")
     parser.add_argument("--days", type=int, default=120, help="K 线天数，默认 120")
+    parser.add_argument(
+        "--shard", type=int, default=-1,
+        help="分片编号 0..shards-1；-1 表示处理全部（首次初始化用，耗时长）",
+    )
+    parser.add_argument("--shards", type=int, default=5, help="分片总数，默认 5")
     args = parser.parse_args()
 
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     generated_at = datetime.now().isoformat(timespec="seconds")
 
     try:
-        stocks = fetch_stock_list(args.limit)
+        stocks = fetch_stock_list()
     except Exception as exc:  # noqa: BLE001
         if (DATA_DIR / "index.json").exists():
             log(f"列表更新失败（{str(exc)[:80]}），保留已有数据")
@@ -205,11 +197,22 @@ def main() -> int:
         log(f"列表更新失败且无历史数据：{exc}")
         return 1
 
+    # 标记已有详情的股票（App 可据此判断能否进详情页）
+    for stock in stocks:
+        stock["ready"] = (DATA_DIR / f"{stock['code']}.json").exists()
+
+    if args.shard >= 0:
+        targets = [s for s in stocks if int(s["code"]) % args.shards == args.shard]
+        log(f"分片 {args.shard}/{args.shards}：本片 {len(targets)} 只，全量 {len(stocks)} 只")
+    else:
+        targets = stocks
+        log(f"全量模式：{len(targets)} 只")
+
     ok = 0
     failed = 0
-    for i, stock in enumerate(stocks, 1):
+    for i, stock in enumerate(targets, 1):
         code = stock["code"]
-        log(f"[{i}/{len(stocks)}] {code} {stock['name']}")
+        log(f"[{i}/{len(targets)}] {code} {stock['name']}")
         try:
             kline = fetch_kline(code, args.days)
             if not kline:
@@ -227,6 +230,7 @@ def main() -> int:
                     "finance": finance,
                 },
             )
+            stock["ready"] = True
             ok += 1
         except Exception as exc:  # noqa: BLE001
             failed += 1
@@ -236,13 +240,17 @@ def main() -> int:
         DATA_DIR / "index.json",
         {
             "generatedAt": generated_at,
-            "source": "AkShare/新浪",
+            "source": "AkShare/腾讯+新浪",
             "market": "A股",
             "count": len(stocks),
+            "readyCount": sum(1 for s in stocks if s["ready"]),
+            "shard": args.shard,
+            "shards": args.shards,
             "stocks": stocks,
         },
     )
-    log(f"完成：{ok} 只成功，{failed} 只失败，数据目录 {DATA_DIR}")
+    log(f"完成：本片 {ok} 只成功，{failed} 只失败；全量 {len(stocks)} 只，"
+        f"已就绪 {sum(1 for s in stocks if s['ready'])} 只")
     return 0 if ok > 0 else 1
 
 
