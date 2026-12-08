@@ -1,0 +1,36 @@
+name: Update Board Ranking
+
+# 单独生成板块涨停榜（轻量，约 1-2 分钟），可手动触发验证。
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-boards
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --upgrade pip && python -m pip install akshare
+      - run: python scripts/generate_boards.py
+      - name: Commit if changed
+        run: |
+          git config user.name "stock-data-bot"
+          git config user.email "stock-data-bot@users.noreply.github.com"
+          git add data/boards.json
+          if git diff --cached --quiet; then
+            echo "No board changes."
+          else
+            git commit -m "chore: update board ranking $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            git push
+            echo "Pushed board ranking."
+          fi
