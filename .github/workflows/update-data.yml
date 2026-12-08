@@ -100,6 +100,8 @@ jobs:
             echo "No data changes to commit."
           else
             git commit -m "chore: update stock data shard ${{ steps.shard.outputs.label }} $(date -u +%Y-%m-%dT%H:%M:%SZ)"
-            git push
+            # 远端可能有 workflow/脚本更新或其他分片的 commit，先 rebase 再推；失败则 --force-with-lease 保底
+            git pull --rebase origin master || true
+            git push || git push --force-with-lease
             echo "Pushed updated data."
           fi
