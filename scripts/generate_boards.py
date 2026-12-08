@@ -69,23 +69,42 @@ def fetch_zt_stocks(date: str) -> list[dict]:
     if not needed.issubset(set(df.columns)):
         raise RuntimeError(f"涨停池缺字段：{needed - set(df.columns)}")
 
+    def num(key, default=0.0):
+        try:
+            v = float(r.get(key))
+            return v if v == v else default
+        except (TypeError, ValueError):
+            return default
+
+    defYi = 1e8  # 元 -> 亿元
     rows = []
     for _, r in df.iterrows():
-        def num(key, default=0):
-            try:
-                v = float(r.get(key))
-                return int(v) if v == v else default
-            except (TypeError, ValueError):
-                return default
-
         rows.append({
             "code": str(r["代码"]).zfill(6),
             "name": str(r["名称"]).strip(),
             "industry": str(r["所属行业"]).strip() if r.get("所属行业") == r.get("所属行业") else "其他",
-            "streak": num("连板数"),
+            "streak": int(num("连板数")),
             "times": str(r.get("涨停统计", "")).strip(),
+            "changePct": round(num("涨跌幅"), 2),
+            "price": round(num("最新价"), 2),
+            "amount": round(num("成交额") / defYi, 2),       # 成交额（亿元）
+            "floatCap": round(num("流通市值") / defYi, 1),   # 流通市值（亿元）
+            "totalCap": round(num("总市值") / defYi, 1),     # 总市值（亿元）
+            "turnover": round(num("换手率"), 2),              # 换手率（%）
+            "sealFunds": round(num("封板资金") / defYi, 2),  # 封板资金（亿元）
+            "firstSeal": _seal_time(r.get("首次封板时间")),
+            "lastSeal": _seal_time(r.get("最后封板时间")),
+            "broken": int(num("炸板次数")),                   # 炸板次数
         })
     return rows
+
+
+def _seal_time(value) -> str:
+    """把 092500 转成 09:25:00；异常值原样返回。"""
+    s = str(value).strip()
+    if len(s) == 6 and s.isdigit():
+        return f"{s[:2]}:{s[2:4]}:{s[4:]}"
+    return s
 
 
 def build_industry_ranking(stocks: list[dict]) -> list[dict]:
@@ -97,10 +116,7 @@ def build_industry_ranking(stocks: list[dict]) -> list[dict]:
         result.append({
             "name": name,
             "count": len(items),
-            "stocks": [
-                {"code": x["code"], "name": x["name"], "streak": x["streak"]}
-                for x in sorted(items, key=lambda y: -y["streak"])
-            ],
+            "stocks": sorted(items, key=lambda y: (-y["streak"], -y["sealFunds"])),
         })
     return sorted(result, key=lambda x: (-x["count"], x["name"]))
 
