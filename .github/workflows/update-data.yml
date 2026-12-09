@@ -28,7 +28,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: update-data
+  group: stock-data
   cancel-in-progress: false
 
 jobs:
@@ -104,13 +104,15 @@ jobs:
         run: |
           git config user.name "stock-data-bot"
           git config user.email "stock-data-bot@users.noreply.github.com"
+          git fetch origin master
           git add data/
-          if git diff --cached --quiet; then
+          if git diff --cached --quiet origin/master -- data/; then
             echo "No data changes to commit."
           else
-            git commit -m "chore: update stock data shard ${{ steps.shard.outputs.label }} $(date -u +%Y-%m-%dT%H:%M:%SZ)"
-            # 远端可能有 workflow/脚本更新或其他分片的 commit，先 rebase 再推；失败则 --force-with-lease 保底
-            git pull --rebase origin master || true
-            git push || git push --force-with-lease
+            # 以本地生成数据为准，基于远端最新基线建立新提交：
+            # 避免 rebase 冲突后停在 detached HEAD（旧版 || true 吞错导致 push 必失败）
+            git reset --soft origin/master
+            git commit -m "chore: update stock data shard ${{ steps.shard.outputs.label }} $(date -u +%Y-%m-%dT%H:%M:%SZ)" -- data/
+            git push origin HEAD:master
             echo "Pushed updated data."
           fi

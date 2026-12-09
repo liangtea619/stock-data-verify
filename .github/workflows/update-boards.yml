@@ -8,7 +8,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: update-boards
+  group: stock-data
   cancel-in-progress: false
 
 jobs:
@@ -26,12 +26,13 @@ jobs:
         run: |
           git config user.name "stock-data-bot"
           git config user.email "stock-data-bot@users.noreply.github.com"
+          git fetch origin master
           git add data/boards.json
-          if git diff --cached --quiet; then
+          if git diff --cached --quiet origin/master -- data/boards.json; then
             echo "No board changes."
           else
-            git commit -m "chore: update board ranking $(date -u +%Y-%m-%dT%H:%M:%SZ)"
-            git pull --rebase origin master || true
-            git push || git push --force-with-lease
+            git reset --soft origin/master
+            git commit -m "chore: update board ranking $(date -u +%Y-%m-%dT%H:%M:%SZ)" -- data/boards.json
+            git push origin HEAD:master
             echo "Pushed board ranking."
           fi
