@@ -1,0 +1,38 @@
+name: Update Shareholders
+
+# 股东户数（散户数量）：季度披露，数据变动慢，每天校验一次即可。
+# 与 update-data / update-boards 共用 stock-data 并发组，避免并发写 data/。
+on:
+  schedule:
+    - cron: '0 10 * * 1-5'   # 北京时间 18:00
+  workflow_dispatch:
+
+concurrency:
+  group: stock-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --upgrade pip && python -m pip install akshare
+      - run: python scripts/generate_holders.py
+      - name: Commit if changed
+        run: |
+          git config user.name "stock-data-bot"
+          git config user.email "stock-data-bot@users.noreply.github.com"
+          git fetch origin master
+          git add data/holders.json
+          if git diff --cached --quiet origin/master -- data/holders.json; then
+            echo "No holder changes."
+          else
+            git reset --soft origin/master
+            git commit -m "chore: update shareholder counts $(date -u +%Y-%m-%dT%H:%M:%SZ)" -- data/holders.json
+            git push origin HEAD:master
+            echo "Pushed shareholder counts."
+          fi
