@@ -7,6 +7,9 @@ on:
     - cron: '0 10 * * 1-5'   # 北京时间 18:00
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 concurrency:
   group: stock-data
   cancel-in-progress: false
