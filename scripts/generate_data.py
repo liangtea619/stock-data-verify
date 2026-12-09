@@ -186,6 +186,58 @@ def fetch_finance(code: str) -> dict | None:
         return None
 
 
+def calc_signals(kline: list[dict]) -> dict:
+    """基于日线计算可解释的技术信号，写入详情/index 供 App 端选股筛选（零额外网络开销）。
+
+    信号定义（全部基于截至最新交易日的收盘数据）：
+      maBull         MA5 > MA10 > MA20，多头排列
+      macdGolden     MACD DIF 上穿 DEA（近 3 日内金叉且当前 DIF>DEA）
+      volumeBreakout 当日量 > 近 20 日均量 1.5 倍且收阳
+      breakout20     收盘价创近 20 日新高（突破平台）
+      pullbackMa20   回踩 MA20±2% 且收阳（低吸位）
+    """
+    empty = {
+        "maBull": False, "macdGolden": False, "volumeBreakout": False,
+        "breakout20": False, "pullbackMa20": False,
+    }
+    closes = [to_num(c.get("close")) for c in kline]
+    closes = [c for c in closes if c is not None]
+    if len(closes) < 21:
+        return empty
+
+    def sma(period: int) -> float:
+        return sum(closes[-period:]) / period
+
+    ma5, ma10, ma20 = sma(5), sma(10), sma(20)
+
+    def ema(vals: list[float], period: int) -> list[float]:
+        k = 2.0 / (period + 1)
+        out = [vals[0]]
+        for v in vals[1:]:
+            out.append((v - out[-1]) * k + out[-1])
+        return out
+
+    ef, es = ema(closes, 12), ema(closes, 26)
+    dif = [f - s for f, s in zip(ef, es)]
+    dea = ema(dif, 9)
+    golden = dif[-1] > dea[-1] and any(dif[i] <= dea[i] for i in range(-3, 0))
+
+    vols = [to_num(c.get("volume")) or 0.0 for c in kline]
+    vol20 = sum(vols[-21:-1]) / 20 if len(vols) >= 21 else 1.0
+    vol_break = vols[-1] > vol20 * 1.5 and closes[-1] > closes[-2]
+    high20 = max(closes[-21:-1]) if len(closes) >= 21 else closes[-1]
+    breakout = closes[-1] >= high20
+    pullback = abs(closes[-1] - ma20) / ma20 < 0.02 and closes[-1] > closes[-2]
+
+    return {
+        "maBull": ma5 > ma10 > ma20,
+        "macdGolden": bool(golden),
+        "volumeBreakout": bool(vol_break),
+        "breakout20": bool(breakout),
+        "pullbackMa20": bool(pullback),
+    }
+
+
 def atomic_write(path: Path, payload: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".json.tmp")
@@ -219,8 +271,22 @@ def main() -> int:
         return 1
 
     # 标记已有详情的股票（App 可据此判断能否进详情页）
+    # 同时带上已算好的技术信号：未轮到的分片保留旧详情里的信号，不丢数据
+    empty_signals = {
+        "maBull": False, "macdGolden": False, "volumeBreakout": False,
+        "breakout20": False, "pullbackMa20": False,
+    }
     for stock in stocks:
-        stock["ready"] = (DATA_DIR / f"{stock['code']}.json").exists()
+        detail_file = DATA_DIR / f"{stock['code']}.json"
+        stock["ready"] = detail_file.exists()
+        signals = empty_signals.copy()
+        if stock["ready"]:
+            try:
+                cached = json.loads(detail_file.read_text(encoding="utf-8"))
+                signals = cached.get("signals") or empty_signals.copy()
+            except Exception:  # noqa: BLE001 - 缓存损坏则按无信号处理
+                pass
+        stock["signals"] = signals
 
     if args.shard >= 0:
         shard_stocks = [s for s in stocks if int(s["code"]) % args.shards == args.shard]
@@ -253,6 +319,7 @@ def main() -> int:
                 log("  K 线为空，跳过")
                 continue
             finance = fetch_finance(code)
+            signals = calc_signals(kline)
             atomic_write(
                 DATA_DIR / f"{code}.json",
                 {
@@ -261,9 +328,11 @@ def main() -> int:
                     "generatedAt": generated_at,
                     "kline": kline,
                     "finance": finance,
+                    "signals": signals,
                 },
             )
             stock["ready"] = True
+            stock["signals"] = signals
             ok += 1
         except Exception as exc:  # noqa: BLE001
             failed += 1
