@@ -1,0 +1,38 @@
+name: Backfill Technical Signals
+
+# 从已有详情 JSON 的 K 线重算技术信号，回填 index.json + 详情（不重抓网络，约 2 分钟）
+# 用途：给历史数据补充 signals 字段，无需等完整分片轮转
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: stock-data
+  cancel-in-progress: false
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/backfill_signals.py
+      - name: Commit and push
+        run: |
+          git config user.name "stock-data-bot"
+          git config user.email "stock-data-bot@users.noreply.github.com"
+          git fetch origin master
+          git add data/
+          if git diff --cached --quiet origin/master -- data/; then
+            echo "No changes."
+          else
+            git reset --soft origin/master
+            git commit -m "chore: backfill technical signals $(date -u +%Y-%m-%dT%H:%M:%SZ)" -- data/
+            git push origin HEAD:master
+            echo "Pushed signals."
+          fi
