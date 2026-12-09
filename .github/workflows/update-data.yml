@@ -4,13 +4,15 @@ name: Update Stock Data
 #   index.json 每次写全量行情快照，详情按 int(code) % 10 分片
 #   每次运行强制刷新当日涨停股详情（涨停优先）
 #   双时间点各跑一片，5 天覆盖 10 片：
-#     北京时间 17:30（UTC 09:30）主时间点 → shard 0-4（按星期）
+#     北京时间 15:30（UTC 07:30）主时间点 → shard 0-4（按星期）
 #     北京时间 20:00（UTC 12:00）备时间点 → shard 5-9（按星期）
+# 优先级：boards.json（涨停池/热门股）在步骤里最先生成并立即推送，
+#         约 15:32 即可用；全 A 股分片随后慢跑（30-60 分钟）不阻塞热门数据。
 # 手动触发可指定 shard（0-9）做首次初始化。
 # 脚本幂等：数据无变化时不提交，双触发不会产生重复 commit。
 on:
   schedule:
-    - cron: '30 9 * * 1-5'   # 周一至周五 UTC 09:30 = 北京 17:30
+    - cron: '30 7 * * 1-5'   # 周一至周五 UTC 07:30 = 北京 15:30
     - cron: '0 12 * * 1-5'   # 周一至周五 UTC 12:00 = 北京 20:00
   workflow_dispatch:
     inputs:
@@ -77,11 +79,28 @@ jobs:
           fi
           echo "Shard: $(cat "$GITHUB_OUTPUT")"
 
+      # ---- 优先级 1：涨停池 / 热门股数据，生成后立即单独推送（约 2 分钟） ----
+      - name: Generate board limit-up ranking (priority)
+        run: python scripts/generate_boards.py
+
+      - name: Push boards.json first (priority)
+        run: |
+          git config user.name "stock-data-bot"
+          git config user.email "stock-data-bot@users.noreply.github.com"
+          git fetch origin master
+          git add data/boards.json
+          if git diff --cached --quiet origin/master -- data/boards.json; then
+            echo "No board changes."
+          else
+            git reset --soft origin/master
+            git commit -m "chore: priority update boards $(date -u +%Y-%m-%dT%H:%M:%SZ)" -- data/boards.json
+            git push origin HEAD:master
+            echo "Pushed boards first (limit-up / hot stocks available now)."
+          fi
+
+      # ---- 优先级 2：全 A 股分片（慢，30-60 分钟），不阻塞上面的热门数据 ----
       - name: Generate stock data
         run: python scripts/generate_data.py --shard ${{ steps.shard.outputs.value }} --shards 10 --days 120
-
-      - name: Generate board limit-up ranking
-        run: python scripts/generate_boards.py
 
       - name: Validate generated JSON
         run: |
