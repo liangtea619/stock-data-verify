@@ -1,0 +1,17 @@
+name: Probe Board Trend API
+
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install akshare pandas
+      - run: python scripts/probe_board_trend.py 2>&1 | tee probe_trend.log
+      - run: tail -60 probe_trend.log
