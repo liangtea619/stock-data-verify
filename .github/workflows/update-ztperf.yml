@@ -1,0 +1,42 @@
+name: Update Limit-Up Next-Day Performance
+
+# 赚钱效应：前5交易日涨停股在今日的表现。依赖 index.json / boards.json 已更新。
+# 交易日 17:30 运行（在 data/boards/fund 之后），可手动触发验证。
+on:
+  schedule:
+    - cron: '30 9 * * 1-5'   # 北京时间 17:30
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: stock-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --upgrade pip && python -m pip install akshare
+      - name: Generate ztperf
+        run: python scripts/generate_ztperf.py
+      - name: Commit if changed
+        run: |
+          git config user.name "stock-data-bot"
+          git config user.email "stock-data-bot@users.noreply.github.com"
+          git fetch origin master
+          git add data/ztperf.json
+          if git diff --cached --quiet origin/master -- data/ztperf.json; then
+            echo "No ztperf changes."
+          else
+            git reset --soft origin/master
+            git commit -m "chore: update limit-up next-day performance $(date -u +%Y-%m-%dT%H:%M:%SZ)" -- data/ztperf.json
+            git push origin HEAD:master
+            echo "Pushed ztperf."
+          fi
