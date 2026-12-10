@@ -39,6 +39,18 @@ def pct(v):
         return 0.0
 
 
+def num_yi(v, digits=3):
+    """板块资金流专用：akshare 同花顺行业/概念接口的「流入/流出/净额」列名源自
+    「XX(亿)」，单位已是亿元，不能再除以 1e8（否则 round 3 位后全变 0）。"""
+    if v is None:
+        return 0.0
+    try:
+        f = float(v)
+        return 0.0 if pd.isna(f) else round(f, digits)
+    except (ValueError, TypeError):
+        return 0.0
+
+
 def log(msg):
     print(f"[{datetime.now(BEIJING).strftime('%H:%M:%S')}] {msg}", flush=True)
 
@@ -121,9 +133,9 @@ def sector_flow(name, func):
         rows.append({
             "name": str(r.get("行业", "")).strip(),
             "chg": pct(r.get("行业-涨跌幅")),
-            "in": num(r.get("流入资金")),
-            "out": num(r.get("流出资金")),
-            "net": num(r.get("净额")),
+            "in": num_yi(r.get("流入资金")),
+            "out": num_yi(r.get("流出资金")),
+            "net": num_yi(r.get("净额")),
             "count": int(r.get("公司家数") or 0),
             "leader": str(r.get("领涨股", "")).strip(),
             "leaderChg": pct(r.get("领涨股-涨跌幅")),
