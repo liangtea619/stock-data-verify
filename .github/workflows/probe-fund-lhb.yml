@@ -1,0 +1,20 @@
+name: Probe Fund & LHB APIs
+
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install deps
+        run: pip install akshare pandas
+      - name: Probe
+        run: python scripts/probe_fund_lhb.py 2>&1 | tee probe_fund.log
+      - name: Show result
+        run: tail -60 probe_fund.log
