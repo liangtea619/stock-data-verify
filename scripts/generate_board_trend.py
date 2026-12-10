@@ -75,7 +75,7 @@ def shape_of(closes: list[float]) -> str:
     if r5 <= -5 or slope <= -4:
         return "退潮"
     if r10 >= 3:
-        return "震荡走高"
+        return "高位震荡"
     return "震荡"
 
 
