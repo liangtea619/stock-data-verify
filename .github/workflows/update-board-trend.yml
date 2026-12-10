@@ -1,0 +1,42 @@
+name: Update Top Board Trend
+
+# Top板块走势：资金榜Top板块近15日指数走势 + 形态判断。依赖 flow.json 已更新。
+# 交易日 17:50 运行，可手动触发验证。
+on:
+  schedule:
+    - cron: '50 9 * * 1-5'   # 北京时间 17:50
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: stock-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --upgrade pip && python -m pip install akshare
+      - name: Generate board trend
+        run: python scripts/generate_board_trend.py
+      - name: Commit if changed
+        run: |
+          git config user.name "stock-data-bot"
+          git config user.email "stock-data-bot@users.noreply.github.com"
+          git fetch origin master
+          git add data/boardtrend.json
+          if git diff --cached --quiet origin/master -- data/boardtrend.json; then
+            echo "No boardtrend changes."
+          else
+            git reset --soft origin/master
+            git commit -m "chore: update top board trend $(date -u +%Y-%m-%dT%H:%M:%SZ)" -- data/boardtrend.json
+            git push origin HEAD:master
+            echo "Pushed boardtrend."
+          fi
