@@ -1,0 +1,42 @@
+name: Update LHB Seats (游资席位)
+
+on:
+  workflow_dispatch:
+  schedule:
+    # 北京时间 17:10（UTC 09:10），在 fund/lhb 之后
+    - cron: '10 9 * * 1-5'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: stock-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install akshare pandas
+      - run: python scripts/generate_lhb_seats.py 2>&1 | tee seats.log
+      - name: Show log
+        run: tail -40 seats.log
+      - name: Commit if changed
+        run: |
+          git config user.name "stock-data-bot"
+          git config user.email "stock-data-bot@users.noreply.github.com"
+          git fetch origin master
+          git add data/lhbseats.json
+          if git diff --cached --quiet origin/master -- data/lhbseats.json; then
+            echo "No seat changes."
+          else
+            git reset --soft origin/master
+            git commit -m "chore: update lhb seats $(date -u +%Y-%m-%dT%H:%M:%SZ)" -- data/lhbseats.json
+            git push origin HEAD:master
+            echo "Pushed lhb seats."
+          fi
