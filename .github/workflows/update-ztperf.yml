@@ -5,6 +5,7 @@ name: Update Limit-Up Next-Day Performance
 on:
   schedule:
     - cron: '30 9 * * 1-5'   # 北京时间 17:30
+    - cron: '30 12 * * 1-5'  # 北京时间 20:30 二次补跑
   workflow_dispatch:
 
 permissions:
