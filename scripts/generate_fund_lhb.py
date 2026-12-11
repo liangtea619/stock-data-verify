@@ -55,7 +55,7 @@ def log(msg):
     print(f"[{datetime.now(BEIJING).strftime('%H:%M:%S')}] {msg}", flush=True)
 
 
-def fetch(name, func, retries=2):
+def fetch(name, func, retries=3):
     for attempt in range(retries + 1):
         t0 = time.time()
         try:
@@ -68,7 +68,7 @@ def fetch(name, func, retries=2):
             log(f"{name}: attempt {attempt+1} FAIL {type(e).__name__}: {str(e)[:200]}")
             if attempt == retries:
                 raise
-            time.sleep(5)
+            time.sleep(8)
 
 
 def today_flow():
@@ -147,8 +147,17 @@ def main():
     trade_date = datetime.now(BEIJING).strftime("%Y%m%d")
     log(f"trade_date={trade_date}")
 
-    today = today_flow()
-    five = five_day_flow()
+    # 任一数据源失败（东财接口常被反爬/限流返回非 JSON）时不覆盖旧文件：
+    # 半份新数据比一份完整的旧数据更危险；正常退出让 workflow 不标红，由 App 侧「昨日数据」提示兜底。
+    try:
+        today = today_flow()
+        five = five_day_flow()
+        lhb = lhb_today(trade_date)
+        industry = sector_flow("fund_industry", lambda: ak.stock_fund_flow_industry_ths(symbol="即时"))
+        concept = sector_flow("fund_concept", lambda: ak.stock_fund_flow_concept_ths(symbol="即时"))
+    except Exception as e:
+        log(f"ABORT: 数据源不完整（{type(e).__name__}: {str(e)[:120]}），保留现有 flow.json 不覆盖")
+        return
 
     # 合并：只保留今日或5日有数据的股票
     stocks = {}
@@ -159,10 +168,6 @@ def main():
             "t": t,  # today: net/pct/super/big/mid/small/chg
             "f": f,  # five-day: net/pct/chg
         }
-
-    lhb = lhb_today(trade_date)
-    industry = sector_flow("fund_industry", lambda: ak.stock_fund_flow_industry_ths(symbol="即时"))
-    concept = sector_flow("fund_concept", lambda: ak.stock_fund_flow_concept_ths(symbol="即时"))
 
     # 龙虎榜按净买额降序
     lhb.sort(key=lambda x: x["net"], reverse=True)
