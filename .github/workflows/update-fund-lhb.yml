@@ -5,6 +5,7 @@ name: Update Fund Flow & LHB
 on:
   schedule:
     - cron: '0 8 * * 1-5'   # 北京时间 16:00
+    - cron: '0 12 * * 1-5'  # 北京时间 20:00 二次补跑：东财接口高峰常限流，给一次重试机会
   workflow_dispatch:
 
 permissions:
