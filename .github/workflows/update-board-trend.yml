@@ -5,6 +5,7 @@ name: Update Top Board Trend
 on:
   schedule:
     - cron: '50 9 * * 1-5'   # 北京时间 17:50
+    - cron: '45 12 * * 1-5'  # 北京时间 20:45 二次补跑
   workflow_dispatch:
 
 permissions:
