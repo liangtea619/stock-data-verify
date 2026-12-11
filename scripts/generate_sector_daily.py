@@ -14,6 +14,7 @@ push2his.eastmoney.com 的 daykline，并用本地静态映射 scripts/em_board_
 from __future__ import annotations
 
 import json
+import subprocess
 import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -45,35 +46,49 @@ def r2(v):
         return 0.0
 
 
+def parse(raw: str):
+    d = json.loads(raw)
+    kl = (d.get("data") or {}).get("klines") or []
+    if not kl:
+        return None
+    rows = []
+    for line in kl[-40:]:  # 只需要最近若干交易日
+        p = line.split(",")
+        if len(p) < 13:
+            continue
+        rows.append({
+            "date": p[0].replace("-", ""),
+            # f52 主力 / f53 小单 / f54 中单 / f55 大单 / f56 超大单 / f63 涨跌幅
+            "net": r2(p[1]),
+            "big": r2(p[4]),
+            "super": r2(p[5]),
+            "chg": _pct(p[12]),
+        })
+    return rows
+
+
 def fetch(code: str):
     url = URL.format(code)
-    for attempt in range(3):
+    for attempt in range(2):
         try:
             req = urllib.request.Request(url, headers=UA)
-            raw = urllib.request.urlopen(req, timeout=15).read().decode("utf-8", "replace")
-            d = json.loads(raw)
-            kl = (d.get("data") or {}).get("klines") or []
-            if not kl:
-                return None
-            rows = []
-            for line in kl[-40:]:  # 只需要最近若干交易日
-                p = line.split(",")
-                if len(p) < 13:
-                    continue
-                date = p[0].replace("-", "")
-                rows.append({
-                    "date": date,
-                    # f52 主力 / f53 小单 / f54 中单 / f55 大单 / f56 超大单
-                    "net": r2(p[1]),
-                    "big": r2(p[4]),
-                    "super": r2(p[5]),
-                    "chg": _pct(p[12]),
-                })
-            return rows
+            raw = urllib.request.urlopen(req, timeout=10).read().decode("utf-8", "replace")
+            rows = parse(raw)
+            if rows:
+                return rows
         except Exception:
-            if attempt < 2:
-                time.sleep(1.2)
-    return None
+            pass
+        if attempt < 1:
+            time.sleep(0.8)
+    # urllib 在部分网络会被东财直接断连，curl 的 TLS 指纹通常可通
+    try:
+        raw = subprocess.run(
+            ["curl", "-s", "--max-time", "12", url],
+            capture_output=True, text=True, timeout=15,
+        ).stdout
+        return parse(raw)
+    except Exception:
+        return None
 
 
 def _pct(v):
@@ -103,16 +118,35 @@ def base_days() -> list[str]:
 
 
 def main() -> int:
-    codes = json.loads(CODES.read_text(encoding="utf-8"))
+    all_codes = json.loads(CODES.read_text(encoding="utf-8"))
     days = base_days()
-    log(f"基准交易日 {days}，待抓板块 {len(codes)} 个")
+    # 行业全量 + 概念按近 5 日区间净额绝对值取前 80（控请求量，避免东财限流拖垮整轮）
+    codes = {n: v for n, v in all_codes.items() if v["type"] == "industry"}
+    try:
+        h = json.loads(HISTORY.read_text(encoding="utf-8"))
+        cands = []
+        for name, stat in (h.get("sectorStats") or {}).items():
+            if name not in all_codes or all_codes[name]["type"] != "concept":
+                continue
+            p = next((x for x in stat.get("periods", []) if x["label"] == "近5日"), None)
+            cands.append((abs((p or {}).get("net", 0)), name))
+        for _, name in sorted(cands, reverse=True)[:80]:
+            codes[name] = all_codes[name]
+    except Exception as exc:
+        log(f"概念优选失败，退化为按序取前 80：{type(exc).__name__}")
+        fallback = [(n, v) for n, v in all_codes.items() if v["type"] == "concept"][:80]
+        codes.update(fallback)
+    log(f"基准交易日 {days}，行业 {sum(1 for v in codes.values() if v['type']=='industry')} 个 / "
+        f"概念 {sum(1 for v in codes.values() if v['type']=='concept')} 个，共 {len(codes)} 个")
 
-    # 并发抓逐日资金，控制并发避免东财限流
+    # 并发抓逐日资金，控制并发 + 全局软超时，避免被限流时卡满 workflow 时限
+    deadline = time.monotonic() + 8 * 60
     results: dict[str, list[dict]] = {}
-    with ThreadPoolExecutor(max_workers=8) as ex:
-        futs = {ex.submit(fetch, v["code"]): name for name, v in codes.items()}
+    ex = ThreadPoolExecutor(max_workers=6)
+    futs = {ex.submit(fetch, v["code"]): name for name, v in codes.items()}
+    try:
         done = 0
-        for f in as_completed(futs):
+        for f in as_completed(futs, timeout=9 * 60):
             name = futs[f]
             done += 1
             try:
@@ -121,8 +155,15 @@ def main() -> int:
                 rows = None
             if rows:
                 results[name] = rows
-            if done % 80 == 0:
+            if done % 40 == 0:
                 log(f"  进度 {done}/{len(codes)}，成功 {len(results)}")
+            if time.monotonic() > deadline:
+                log("到达 8 分钟软超时，用已抓到的数据出文件")
+                break
+    except Exception as exc:
+        log(f"等待抓取超时：{type(exc).__name__}")
+    finally:
+        ex.shutdown(wait=False, cancel_futures=True)
     log(f"抓取完成：成功 {len(results)} / {len(codes)} 个板块")
 
     try:
