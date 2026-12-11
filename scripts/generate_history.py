@@ -284,6 +284,11 @@ def merge_sectors(kind: str, periods_data: dict, prev: dict, trade_date: str):
             next((x["net"] for x in snapshot[d] if x["name"] == name), 0.0)
             for d in snap_days
         ]
+        # 概念快照只保留 |net| Top60，未入选板块当天快照是 0.0 占位；
+        # 用同花顺「今日」区间的真实净额补齐，避免「最近一日 +0.0 亿」的误导。
+        today = periods_data.get("今日", {}).get(name)
+        if series and series[-1] == 0.0 and today:
+            series[-1] = today["net"]
         result[name] = {
             "name": name,
             "type": kind,
