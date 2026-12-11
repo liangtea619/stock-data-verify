@@ -1,0 +1,299 @@
+"""生成近 N 交易日历史统计 history.json（供 App「近10日统计」页使用）。
+
+三项能力：
+  1) 近几日涨停个股：逐日回溯 ak.stock_zt_pool_em(date)，保留精简涨停明细；
+  2) 个股最近涨停时间与次数：对逐日明细按代码聚合出 stockStats；
+  3) 近日板块流入流出资金：ak.stock_fund_flow_{industry,concept}_ths 的
+     即时 / 3日 / 5日 / 10日 / 20日 累计「流入资金·流出资金·净额」，
+     并把每日「即时」快照累积进 sector / sectorConcept 形成逐日净额序列。
+
+所有资金单位均为「亿元」（同花顺接口列名即「XX(亿)」，不可再 /1e8）。
+失败时保留已有数据：任何单项接口挂了都只跳过该项，不覆盖掉已有完整文件。
+"""
+from __future__ import annotations
+
+import json
+import time
+from collections import defaultdict
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import akshare as ak
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "data" / "history.json"
+BEIJING = timezone(timedelta(hours=8))
+MAX_DAYS = 10
+MAX_SNAPSHOT_DAYS = 10
+YI = 1e8
+
+# (展示标签, 同花顺 symbol, 天数) —— 行业全量，概念略少（接口 387 行较慢）
+PERIODS = [
+    ("今日", "即时", 1),
+    ("近3日", "3日排行", 3),
+    ("近5日", "5日排行", 5),
+    ("近10日", "10日排行", 10),
+    ("近20日", "20日排行", 20),
+]
+CONCEPT_PERIODS = [p for p in PERIODS if p[2] <= 10]
+
+
+def log(msg: str) -> None:
+    print(f"[{datetime.now(BEIJING):%H:%M:%S}] {msg}", flush=True)
+
+
+def retry(fn, times=3, wait=2.0):
+    last = None
+    for i in range(times):
+        try:
+            return fn()
+        except Exception as exc:  # noqa: BLE001
+            last = exc
+            if i < times - 1:
+                log(f"  第 {i+1} 次失败 {type(exc).__name__}: {str(exc)[:80]}，重试")
+                time.sleep(wait)
+    raise last
+
+
+def fnum(v, digits=2):
+    try:
+        f = float(v)
+        return round(f if f == f else 0.0, digits)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def fpct(v):
+    """「14.50%」/ 14.5 / nan -> 14.5"""
+    if isinstance(v, str):
+        v = v.strip().rstrip("%").strip()
+    return fnum(v)
+
+
+def seal_time(v) -> str:
+    s = str(v).strip()
+    if len(s) == 6 and s.isdigit():
+        return f"{s[:2]}:{s[2:4]}:{s[4:]}"
+    return s
+
+
+# ---------- 1. 逐日涨停回溯 ----------
+
+def zt_rows(date: str) -> list[dict]:
+    df = retry(lambda: ak.stock_zt_pool_em(date=date), times=2, wait=1.5)
+    if df is None or df.empty or "代码" not in df.columns:
+        return []
+    rows = []
+    for r in df.to_dict("records"):
+        code = str(r.get("代码", "")).strip().zfill(6)
+        if not code or code == "000000":
+            continue
+        rows.append({
+            "code": code,
+            "name": str(r.get("名称", "")).strip(),
+            "industry": str(r.get("所属行业", "")).strip(),
+            "streak": int(fnum(r.get("连板数"), 0)) or 1,
+            "times": str(r.get("涨停统计", "")).strip(),
+            "firstSeal": seal_time(r.get("首次封板时间", "")),
+            "price": fnum(r.get("最新价")),
+            "amount": round(fnum(r.get("成交额")) / YI, 2),
+            "sealFunds": round(fnum(r.get("封板资金")) / YI, 2),
+            "broken": int(fnum(r.get("炸板次数"), 0)),
+        })
+    return rows
+
+
+def build_zt_history() -> tuple[list[str], dict, dict]:
+    """回溯最近自然日，取有涨停池数据的最多 MAX_DAYS 个交易日。"""
+    today = datetime.now(BEIJING)
+    zt: dict[str, list[dict]] = {}
+    for back in range(0, 26):
+        day = today - timedelta(days=back)
+        if day.weekday() >= 5:  # 周末不请求
+            continue
+        d = day.strftime("%Y%m%d")
+        try:
+            rows = zt_rows(d)
+        except Exception as exc:  # noqa: BLE001
+            log(f"  {d} 涨停池失败：{type(exc).__name__}: {str(exc)[:80]}")
+            continue
+        if rows:
+            zt[d] = rows
+            log(f"  {d}: 涨停 {len(rows)} 只")
+        if len(zt) >= MAX_DAYS:
+            break
+    days = sorted(zt.keys())
+
+    stats: dict[str, dict] = {}
+    for d in days:
+        for r in zt[d]:
+            s = stats.setdefault(r["code"], {
+                "name": r["name"], "industry": r["industry"], "count": 0,
+                "lastDate": "", "lastSeal": "", "maxStreak": 0,
+                "dates": [], "seals": [],
+            })
+            s["count"] += 1
+            s["dates"].append(d)
+            s["seals"].append(r["firstSeal"])
+            s["lastDate"] = d
+            s["lastSeal"] = r["firstSeal"]
+            s["maxStreak"] = max(s["maxStreak"], r["streak"])
+            # 名称/行业以最近一次为准
+            s["name"] = r["name"]
+            s["industry"] = r["industry"]
+    log(f"涨停回溯：{len(days)} 个交易日，{sum(len(v) for v in zt.values())} 次涨停，{len(stats)} 只个股")
+    return days, zt, stats
+
+
+# ---------- 2. 板块资金多周期 ----------
+
+def fetch_periods(func, periods) -> dict[str, dict[str, dict]]:
+    """返回 {periodLabel: {板块名: {in,out,net,chg}}}"""
+    out: dict[str, dict[str, dict]] = {}
+    for label, symbol, _ in periods:
+        try:
+            df = retry(lambda: func(symbol=symbol), times=2, wait=3.0)
+        except Exception as exc:  # noqa: BLE001
+            log(f"  {label} 失败：{type(exc).__name__}: {str(exc)[:80]}")
+            continue
+        if df is None or df.empty or "行业" not in df.columns:
+            log(f"  {label} 无数据")
+            continue
+        chg_key = "行业-涨跌幅" if "行业-涨跌幅" in df.columns else "阶段涨跌幅"
+        items = {}
+        for r in df.to_dict("records"):
+            name = str(r.get("行业", "")).strip()
+            if not name:
+                continue
+            items[name] = {
+                "inflow": fnum(r.get("流入资金")),
+                "outflow": fnum(r.get("流出资金")),
+                "net": fnum(r.get("净额")),
+                "chg": fpct(r.get(chg_key)),
+            }
+        out[label] = items
+        log(f"  {label}: {len(items)} 个板块")
+        time.sleep(0.6)
+    return out
+
+
+def instant_snapshot(items: dict[str, dict] | None) -> list[dict]:
+    return [
+        {"name": name, "in": v["inflow"], "out": v["outflow"], "net": v["net"], "chg": v["chg"]}
+        for name, v in (items or {}).items()
+    ]
+
+
+def merge_sectors(kind: str, periods_data: dict, prev: dict, trade_date: str):
+    """合并多周期统计 + 逐日即时快照，产出 sectorStats 条目与新的逐日快照。"""
+    # 今日快照累积（只留最近 MAX_SNAPSHOT_DAYS 天）
+    prev = prev if isinstance(prev, dict) else {}
+    snapshot = {k: v for k, v in prev.items() if isinstance(v, list)}
+    today_items = periods_data.get("今日")
+    if today_items:
+        snap = instant_snapshot(today_items)
+        if kind == "concept":  # 概念 387 个，只留净额绝对值最大的 60 个，控制文件体积
+            snap.sort(key=lambda x: -abs(x["net"]))
+            snap = snap[:60]
+        snapshot[trade_date] = snap
+    snapshot = dict(sorted(snapshot.items())[-MAX_SNAPSHOT_DAYS:])
+    snap_days = sorted(snapshot.keys())
+
+    all_names = set()
+    for items in periods_data.values():
+        all_names.update(items.keys())
+    for day in snap_days:
+        all_names.update(x["name"] for x in snapshot[day])
+
+    result = {}
+    for name in all_names:
+        period_list = []
+        for label, _, _ in PERIODS:
+            v = periods_data.get(label, {}).get(name)
+            if v:
+                period_list.append({
+                    "label": label, "inflow": v["inflow"], "outflow": v["outflow"],
+                    "net": v["net"], "chg": v["chg"],
+                })
+        if not period_list:
+            continue
+        # 总览口径：优先近10日累计，否则取最长周期
+        base = next((p for p in period_list if p["label"] == "近10日"), period_list[-1])
+        series = [
+            next((x["net"] for x in snapshot[d] if x["name"] == name), 0.0)
+            for d in snap_days
+        ]
+        result[name] = {
+            "name": name,
+            "type": kind,
+            "inflow": base["inflow"],
+            "outflow": base["outflow"],
+            "net": base["net"],
+            "days": len(series),
+            "posDays": sum(1 for v in series if v > 0),
+            "lastNet": series[-1] if series else 0.0,
+            "series": series,
+            "periods": period_list,
+        }
+    return result, snapshot, snap_days
+
+
+# ---------- 3. 组装 ----------
+
+def main() -> int:
+    trade_date = datetime.now(BEIJING).strftime("%Y%m%d")
+    try:
+        old = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else {}
+    except Exception:  # noqa: BLE001
+        old = {}
+    if not isinstance(old, dict):
+        old = {}
+
+    log("1/3 回溯近 10 个交易日涨停池 ...")
+    try:
+        days, zt, stock_stats = build_zt_history()
+    except Exception as exc:  # noqa: BLE001
+        log(f"涨停回溯整体失败：{exc}，沿用旧涨停数据")
+        days, zt, stock_stats = old.get("days", []), old.get("zt", {}), old.get("stockStats", {})
+    if not days:
+        days, zt, stock_stats = old.get("days", []), old.get("zt", {}), old.get("stockStats", {})
+
+    log("2/3 抓取行业 / 概念板块多周期资金流 ...")
+    industry_periods = fetch_periods(ak.stock_fund_flow_industry_ths, PERIODS)
+    concept_periods = fetch_periods(ak.stock_fund_flow_concept_ths, CONCEPT_PERIODS)
+
+    log("3/3 合并统计并写入 ...")
+    ind_stats, sector, snap_days = merge_sectors("industry", industry_periods, old.get("sector", {}), trade_date)
+    con_stats, sector_concept, _ = merge_sectors("concept", concept_periods, old.get("sectorConcept", {}), trade_date)
+    all_stats = {**con_stats, **ind_stats}  # 同名时行业优先（type 字段已区分）
+
+    # 若本次板块资金全挂，沿用旧统计，避免把好数据清成空
+    if not all_stats and old.get("sectorStats"):
+        all_stats = old["sectorStats"]
+        sector = old.get("sector", sector)
+        sector_concept = old.get("sectorConcept", sector_concept)
+
+    source = "同花顺行业/概念资金流 · 即时+3/5/10/20日累计"
+    data = {
+        "generatedAt": datetime.now(BEIJING).isoformat(timespec="seconds"),
+        "tradeDate": trade_date,
+        "days": days,
+        "zt": zt,
+        "stockStats": stock_stats,
+        "sector": sector,
+        "sectorConcept": sector_concept,
+        "sectorStats": all_stats,
+        "ztTotal": sum(len(v) for v in zt.values()),
+        "sectorSource": source,
+    }
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    tmp = OUT.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    tmp.replace(OUT)
+    log(f"DONE: {OUT.name} size={OUT.stat().st_size} days={len(days)} "
+        f"stocks={len(stock_stats)} sectors={len(all_stats)} snapshots={len(snap_days)}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
