@@ -200,13 +200,36 @@ def main() -> int:
         log("没有任何可用逐日数据，保留原文件")
         return 0
 
-    # 每日资金流动汇总：净流入板块合计 / 净流出板块合计 / 差额
-    market = []
-    for i in range(len(days)):
-        vals = [b["net"][i] for b in boards.values() if len(b["net"]) > i]
-        inflow = round(sum(v for v in vals if v > 0), 2)
-        outflow = round(-sum(v for v in vals if v < 0), 2)
-        market.append({"in": inflow, "out": outflow, "net": round(inflow - outflow, 2)})
+    # 代码去重：映射表里的模糊别名可能与精确名指向同一 BK 代码，
+    # 不去重会让同一板块资金被重复计入每日汇总（如 碳中和/碳交易 → BK0966）。
+    by_code: dict[str, list[tuple[str, dict]]] = {}
+    for name, v in boards.items():
+        by_code.setdefault(v["code"], []).append((name, v))
+    deduped: dict[str, dict] = {}
+    for code, group in by_code.items():
+        if len(group) > 1:
+            exact = [n for n, _ in group if all_codes.get(n, {}).get("exact")]
+            keep = exact[0] if exact else group[0][0]
+            log(f"  代码 {code} 对应多个名称 {[n for n, _ in group]}，保留 {keep}")
+        else:
+            keep = group[0][0]
+        deduped[keep] = group[0][1] if keep == group[0][0] else next(v for n, v in group if n == keep)
+    boards = deduped
+
+    def daily_summary(items: list[dict]) -> list[dict]:
+        out = []
+        for i in range(len(days)):
+            vals = [b["net"][i] for b in items if len(b["net"]) > i]
+            inflow = round(sum(v for v in vals if v > 0), 2)
+            outflow = round(-sum(v for v in vals if v < 0), 2)
+            out.append({"in": inflow, "out": outflow, "net": round(inflow - outflow, 2)})
+        return out
+
+    # 按类型分别汇总：行业与概念成分股重叠，两类不可相加当作「全市场净额」。
+    ind = [b for b in boards.values() if b["type"] == "industry"]
+    con = [b for b in boards.values() if b["type"] == "concept"]
+    market_industry, market_concept = daily_summary(ind), daily_summary(con)
+    market = daily_summary(list(boards.values()))  # 兼容旧版 App，仅作板块情绪强度参考
 
     data = {
         "generatedAt": datetime.now(BEIJING).isoformat(timespec="seconds"),
@@ -215,6 +238,8 @@ def main() -> int:
         "source": "东财板块历史资金流 · 主力净额（亿元，逐日真实值，非区间差分）",
         "boards": boards,
         "market": market,
+        "marketIndustry": market_industry,
+        "marketConcept": market_concept,
         "boardCount": len(boards),
     }
     OUT.parent.mkdir(parents=True, exist_ok=True)

@@ -1,0 +1,19 @@
+name: Verify Data Accuracy
+
+# 每日盘后核验汇总数据集的准确性（纯标准库，约 10 秒）；失败即在 Actions 里标红。
+on:
+  schedule:
+    - cron: '10 13 * * 1-5'   # UTC 13:10 = 北京 21:10（数据生成完成后）
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run accuracy checks
+        run: python scripts/verify_data.py

@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import json
+import subprocess
 import time
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
@@ -79,7 +80,56 @@ def seal_time(v) -> str:
 
 # ---------- 1. 逐日涨停回溯 ----------
 
-def zt_rows(date: str) -> list[dict]:
+ZT_EM_URL = ("https://push2ex.eastmoney.com/getTopicZTPool?ut=7eea3edcaed734bea9cbfc24409ed989"
+             "&dpt=wz.ztzt&Pageindex=0&pagesize=300&sort=fbt%3Aasc&date={date}")
+
+
+def dedup_rows(rows: list[dict]) -> list[dict]:
+    """按代码去重：分页/重试拼接时东财偶发重复行与代码-名称错位，保留连板数更高的一条。"""
+    best: dict[str, dict] = {}
+    for r in rows:
+        c = r["code"]
+        if c not in best or r["streak"] > best[c]["streak"]:
+            best[c] = r
+    return sorted(best.values(), key=lambda x: x["firstSeal"])
+
+
+def zt_rows_em(date: str) -> list[dict]:
+    """直连东财涨停池（不经过 AkShare 分页），作为权威真值。失败返回 []。"""
+    try:
+        p = subprocess.run(["curl", "-s", "--max-time", "20", ZT_EM_URL.format(date=date)],
+                           capture_output=True, text=True, timeout=25)
+        j = json.loads(p.stdout)
+        pool = (j.get("data") or {}).get("pool") or []
+        tc = (j.get("data") or {}).get("tc") or 0
+        if not pool or tc > len(pool) + 5:
+            return []
+    except Exception as exc:  # noqa: BLE001
+        log(f"  {date} 直连涨停池失败：{type(exc).__name__}")
+        return []
+    rows = []
+    for x in pool:
+        c = str(x.get("c", "")).strip().zfill(6)
+        if len(c) != 6 or not c.isdigit() or c == "000000":
+            continue
+        zt = x.get("zttj") or {}
+        fbt = str(int(x.get("fbt") or 0)).zfill(6)
+        rows.append({
+            "code": c,
+            "name": str(x.get("n", "")).strip(),
+            "industry": str(x.get("hybk", "")).strip(),
+            "streak": int(x.get("lbc") or 1) or 1,
+            "times": f"{zt.get('days', '')}/{zt.get('ct', '')}".strip("/"),
+            "firstSeal": seal_time(fbt),
+            "price": round(fnum(x.get("p")) / 1000, 2),   # 东财为价格×1000
+            "amount": round(fnum(x.get("amount")) / YI, 2),
+            "sealFunds": round(fnum(x.get("fund")) / YI, 2),
+            "broken": int(fnum(x.get("zbc"), 0)),
+        })
+    return dedup_rows(rows)
+
+
+def zt_rows_ak(date: str) -> list[dict]:
     df = retry(lambda: ak.stock_zt_pool_em(date=date), times=2, wait=1.5)
     if df is None or df.empty or "代码" not in df.columns:
         return []
@@ -100,7 +150,18 @@ def zt_rows(date: str) -> list[dict]:
             "sealFunds": round(fnum(r.get("封板资金")) / YI, 2),
             "broken": int(fnum(r.get("炸板次数"), 0)),
         })
-    return rows
+    return dedup_rows(rows)
+
+
+def zt_rows(date: str) -> list[dict]:
+    """直连真值优先；AkShare 兜底。两者都做代码去重，杜绝重复行/代码-名称错位。"""
+    em = zt_rows_em(date)
+    if em:
+        log(f"  {date}: 直连涨停池 {len(em)} 只（权威真值）")
+        return em
+    ak_rows = zt_rows_ak(date)
+    log(f"  {date}: AkShare 兜底 {len(ak_rows)} 只")
+    return ak_rows
 
 
 def build_zt_history() -> tuple[list[str], dict, dict]:
