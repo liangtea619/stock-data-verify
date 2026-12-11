@@ -1,0 +1,2018 @@
+{
+"工业互联网": {
+"code": "BK0832",
+"type": "concept",
+"matchedName": "工业互联网",
+"exact": true
+},
+"摘帽": {
+"code": "BK1693",
+"type": "concept",
+"matchedName": "近期摘帽",
+"exact": false
+},
+"维生素": {
+"code": "BK0895",
+"type": "concept",
+"matchedName": "维生素",
+"exact": true
+},
+"储能": {
+"code": "BK0989",
+"type": "concept",
+"matchedName": "储能概念",
+"exact": false
+},
+"啤酒概念": {
+"code": "BK1073",
+"type": "concept",
+"matchedName": "啤酒概念",
+"exact": true
+},
+"玻璃基板": {
+"code": "BK1175",
+"type": "concept",
+"matchedName": "玻璃基板",
+"exact": true
+},
+"AI眼镜": {
+"code": "BK1178",
+"type": "concept",
+"matchedName": "AI眼镜",
+"exact": true
+},
+"无线耳机": {
+"code": "BK0893",
+"type": "concept",
+"matchedName": "无线耳机",
+"exact": true
+},
+"天然气": {
+"code": "BK0843",
+"type": "concept",
+"matchedName": "天然气",
+"exact": true
+},
+"中俄贸易概念": {
+"code": "BK1072",
+"type": "concept",
+"matchedName": "中俄贸易概念",
+"exact": true
+},
+"2026三季报预增": {
+"code": "BK1755",
+"type": "concept",
+"matchedName": "2026三季报预增",
+"exact": true
+},
+"汽车芯片": {
+"code": "BK0969",
+"type": "concept",
+"matchedName": "汽车芯片",
+"exact": true
+},
+"在线教育": {
+"code": "BK0662",
+"type": "concept",
+"matchedName": "在线教育",
+"exact": true
+},
+"一带一路": {
+"code": "BK0712",
+"type": "concept",
+"matchedName": "一带一路",
+"exact": true
+},
+"碳中和": {
+"code": "BK0966",
+"type": "concept",
+"matchedName": "碳交易",
+"exact": false
+},
+"多模态AI": {
+"code": "BK1153",
+"type": "concept",
+"matchedName": "多模态AI",
+"exact": true
+},
+"西部大开发": {
+"code": "BK0590",
+"type": "concept",
+"matchedName": "西部大开发",
+"exact": true
+},
+"钠离子电池": {
+"code": "BK0988",
+"type": "concept",
+"matchedName": "钠离子电池",
+"exact": true
+},
+"无线充电": {
+"code": "BK0960",
+"type": "concept",
+"matchedName": "无线充电",
+"exact": true
+},
+"染料": {
+"code": "BK1759",
+"type": "concept",
+"matchedName": "染料",
+"exact": true
+},
+"金属镍": {
+"code": "BK1772",
+"type": "concept",
+"matchedName": "金属镍",
+"exact": true
+},
+"EDR概念": {
+"code": "BK1049",
+"type": "concept",
+"matchedName": "EDR概念",
+"exact": true
+},
+"可控核聚变": {
+"code": "BK1163",
+"type": "concept",
+"matchedName": "可控核聚变",
+"exact": true
+},
+"可燃冰": {
+"code": "BK0818",
+"type": "concept",
+"matchedName": "可燃冰",
+"exact": true
+},
+"财税数字化": {
+"code": "BK1176",
+"type": "concept",
+"matchedName": "财税数字化",
+"exact": true
+},
+"PEEK材料": {
+"code": "BK1156",
+"type": "concept",
+"matchedName": "PEEK材料概念",
+"exact": false
+},
+"铜缆高速连接": {
+"code": "BK1168",
+"type": "concept",
+"matchedName": "铜缆高速连接",
+"exact": true
+},
+"医美概念": {
+"code": "BK0889",
+"type": "concept",
+"matchedName": "医美概念",
+"exact": true
+},
+"燃料电池": {
+"code": "BK0682",
+"type": "concept",
+"matchedName": "燃料电池概念",
+"exact": false
+},
+"小金属概念": {
+"code": "BK0695",
+"type": "concept",
+"matchedName": "小金属概念",
+"exact": true
+},
+"F5G概念": {
+"code": "BK1088",
+"type": "concept",
+"matchedName": "F5G概念",
+"exact": true
+},
+"时空大数据": {
+"code": "BK1130",
+"type": "concept",
+"matchedName": "时空大数据",
+"exact": true
+},
+"元宇宙": {
+"code": "BK1009",
+"type": "concept",
+"matchedName": "元宇宙概念",
+"exact": false
+},
+"智慧灯杆": {
+"code": "BK1069",
+"type": "concept",
+"matchedName": "智慧灯杆",
+"exact": true
+},
+"净水概念": {
+"code": "BK1068",
+"type": "concept",
+"matchedName": "净水概念",
+"exact": true
+},
+"网约车": {
+"code": "BK1764",
+"type": "concept",
+"matchedName": "网约车",
+"exact": true
+},
+"证金持股": {
+"code": "BK0718",
+"type": "concept",
+"matchedName": "证金持股",
+"exact": true
+},
+"腾讯概念": {
+"code": "BK1189",
+"type": "concept",
+"matchedName": "腾讯概念",
+"exact": true
+},
+"生物质能发电": {
+"code": "BK1098",
+"type": "concept",
+"matchedName": "生物质能发电",
+"exact": true
+},
+"专精特新": {
+"code": "BK1005",
+"type": "concept",
+"matchedName": "专精特新",
+"exact": true
+},
+"ERP概念": {
+"code": "BK1133",
+"type": "concept",
+"matchedName": "ERP概念",
+"exact": true
+},
+"华为昇腾": {
+"code": "BK0995",
+"type": "concept",
+"matchedName": "华为昇腾",
+"exact": true
+},
+"长三角一体化": {
+"code": "BK0594",
+"type": "concept",
+"matchedName": "长江三角",
+"exact": false
+},
+"电子竞技": {
+"code": "BK0853",
+"type": "concept",
+"matchedName": "电子竞技",
+"exact": true
+},
+"参股券商": {
+"code": "BK0514",
+"type": "concept",
+"matchedName": "参股券商",
+"exact": true
+},
+"地下管网": {
+"code": "BK1058",
+"type": "concept",
+"matchedName": "地下管网",
+"exact": true
+},
+"养老概念": {
+"code": "BK0653",
+"type": "concept",
+"matchedName": "养老概念",
+"exact": true
+},
+"幽门螺杆菌概念": {
+"code": "BK1056",
+"type": "concept",
+"matchedName": "幽门螺杆菌概念",
+"exact": true
+},
+"禽流感": {
+"code": "BK1782",
+"type": "concept",
+"matchedName": "禽流感",
+"exact": true
+},
+"黑龙江自贸区": {
+"code": "BK1776",
+"type": "concept",
+"matchedName": "黑龙江自贸区",
+"exact": true
+},
+"有机硅概念": {
+"code": "BK0961",
+"type": "concept",
+"matchedName": "有机硅概念",
+"exact": true
+},
+"重组蛋白": {
+"code": "BK1063",
+"type": "concept",
+"matchedName": "重组蛋白",
+"exact": true
+},
+"托育服务": {
+"code": "BK1074",
+"type": "concept",
+"matchedName": "托育服务",
+"exact": true
+},
+"国企改革": {
+"code": "BK0683",
+"type": "concept",
+"matchedName": "央国企改革",
+"exact": false
+},
+"工业大麻": {
+"code": "BK0856",
+"type": "concept",
+"matchedName": "工业大麻",
+"exact": true
+},
+"DeepSeek概念": {
+"code": "BK1188",
+"type": "concept",
+"matchedName": "DeepSeek概念",
+"exact": true
+},
+"农业种植": {
+"code": "BK0888",
+"type": "concept",
+"matchedName": "农业种植",
+"exact": true
+},
+"钙钛矿电池": {
+"code": "BK1094",
+"type": "concept",
+"matchedName": "钙钛矿电池",
+"exact": true
+},
+"碳交易": {
+"code": "BK0966",
+"type": "concept",
+"matchedName": "碳交易",
+"exact": true
+},
+"智能音箱": {
+"code": "BK1766",
+"type": "concept",
+"matchedName": "智能音箱",
+"exact": true
+},
+"柔性直流输电": {
+"code": "BK1779",
+"type": "concept",
+"matchedName": "柔性直流输电",
+"exact": true
+},
+"煤化工概念": {
+"code": "BK0492",
+"type": "concept",
+"matchedName": "煤化工概念",
+"exact": true
+},
+"超级电容": {
+"code": "BK0703",
+"type": "concept",
+"matchedName": "超级电容",
+"exact": true
+},
+"数据安全": {
+"code": "BK1047",
+"type": "concept",
+"matchedName": "数据安全",
+"exact": true
+},
+"建筑节能": {
+"code": "BK1076",
+"type": "concept",
+"matchedName": "建筑节能",
+"exact": true
+},
+"工业母机": {
+"code": "BK1004",
+"type": "concept",
+"matchedName": "工业母机",
+"exact": true
+},
+"氢能源": {
+"code": "BK0864",
+"type": "concept",
+"matchedName": "氢能源",
+"exact": true
+},
+"C2M概念": {
+"code": "BK0955",
+"type": "concept",
+"matchedName": "C2M概念",
+"exact": true
+},
+"量子科技": {
+"code": "BK0710",
+"type": "concept",
+"matchedName": "量子科技",
+"exact": true
+},
+"稀土永磁": {
+"code": "BK0578",
+"type": "concept",
+"matchedName": "稀土永磁",
+"exact": true
+},
+"毫米波雷达": {
+"code": "BK1124",
+"type": "concept",
+"matchedName": "毫米波概念",
+"exact": false
+},
+"医疗器械概念": {
+"code": "BK0668",
+"type": "concept",
+"matchedName": "医疗器械概念",
+"exact": true
+},
+"固态电池": {
+"code": "BK0968",
+"type": "concept",
+"matchedName": "固态电池",
+"exact": true
+},
+"毛发医疗": {
+"code": "BK0996",
+"type": "concept",
+"matchedName": "毛发医疗",
+"exact": true
+},
+"硅能源": {
+"code": "BK1778",
+"type": "concept",
+"matchedName": "硅能源",
+"exact": true
+},
+"期货概念": {
+"code": "BK0524",
+"type": "concept",
+"matchedName": "期货概念",
+"exact": true
+},
+"AI智能体": {
+"code": "BK0809",
+"type": "concept",
+"matchedName": "AI智能体",
+"exact": true
+},
+"高铁": {
+"code": "BK1758",
+"type": "concept",
+"matchedName": "高铁",
+"exact": true
+},
+"参股银行": {
+"code": "BK0525",
+"type": "concept",
+"matchedName": "参股银行",
+"exact": true
+},
+"网红经济": {
+"code": "BK0940",
+"type": "concept",
+"matchedName": "网红经济",
+"exact": true
+},
+"ChatGPT概念": {
+"code": "BK1126",
+"type": "concept",
+"matchedName": "ChatGPT概念",
+"exact": true
+},
+"自由贸易港": {
+"code": "BK1765",
+"type": "concept",
+"matchedName": "自由贸易港",
+"exact": true
+},
+"中韩自贸区": {
+"code": "BK1784",
+"type": "concept",
+"matchedName": "中韩自贸区",
+"exact": true
+},
+"基因测序": {
+"code": "BK0693",
+"type": "concept",
+"matchedName": "基因测序",
+"exact": true
+},
+"智能医疗": {
+"code": "BK1773",
+"type": "concept",
+"matchedName": "智能医疗",
+"exact": true
+},
+"沪股通": {
+"code": "BK0707",
+"type": "concept",
+"matchedName": "沪股通",
+"exact": true
+},
+"钛白粉概念": {
+"code": "BK0805",
+"type": "concept",
+"matchedName": "钛白粉概念",
+"exact": true
+},
+"云计算": {
+"code": "BK0579",
+"type": "concept",
+"matchedName": "云计算",
+"exact": true
+},
+"商业航天": {
+"code": "BK0963",
+"type": "concept",
+"matchedName": "商业航天",
+"exact": true
+},
+"粮食概念": {
+"code": "BK1086",
+"type": "concept",
+"matchedName": "粮食概念",
+"exact": true
+},
+"传感器": {
+"code": "BK0905",
+"type": "concept",
+"matchedName": "传感器",
+"exact": true
+},
+"抖音概念(字节概念)": {
+"code": "BK0923",
+"type": "concept",
+"matchedName": "抖音概念(字节概念)",
+"exact": true
+},
+"柔性屏(折叠屏)": {
+"code": "BK1160",
+"type": "concept",
+"matchedName": "柔性屏(折叠屏)",
+"exact": true
+},
+"猪肉": {
+"code": "BK0882",
+"type": "concept",
+"matchedName": "猪肉概念",
+"exact": false
+},
+"雄安新区": {
+"code": "BK0813",
+"type": "concept",
+"matchedName": "雄安新区",
+"exact": true
+},
+"流感": {
+"code": "BK0906",
+"type": "concept",
+"matchedName": "流感",
+"exact": true
+},
+"智能电网": {
+"code": "BK0581",
+"type": "concept",
+"matchedName": "智能电网",
+"exact": true
+},
+"机器人概念": {
+"code": "BK1090",
+"type": "concept",
+"matchedName": "机器人概念",
+"exact": true
+},
+"民营医院": {
+"code": "BK1775",
+"type": "concept",
+"matchedName": "民营医院",
+"exact": true
+},
+"草甘膦": {
+"code": "BK0950",
+"type": "concept",
+"matchedName": "草甘膦",
+"exact": true
+},
+"小米概念": {
+"code": "BK0833",
+"type": "concept",
+"matchedName": "小米概念",
+"exact": true
+},
+"AI语料": {
+"code": "BK1172",
+"type": "concept",
+"matchedName": "AI语料",
+"exact": true
+},
+"医药电商": {
+"code": "BK1763",
+"type": "concept",
+"matchedName": "医药电商",
+"exact": true
+},
+"食品安全": {
+"code": "BK0614",
+"type": "concept",
+"matchedName": "食品安全",
+"exact": true
+},
+"金属回收": {
+"code": "BK1790",
+"type": "concept",
+"matchedName": "金属回收",
+"exact": true
+},
+"农机": {
+"code": "BK1760",
+"type": "concept",
+"matchedName": "农机",
+"exact": true
+},
+"特斯拉概念": {
+"code": "BK0644",
+"type": "concept",
+"matchedName": "特斯拉概念",
+"exact": true
+},
+"高压快充": {
+"code": "BK1144",
+"type": "concept",
+"matchedName": "高压快充",
+"exact": true
+},
+"三胎概念": {
+"code": "BK0664",
+"type": "concept",
+"matchedName": "婴童概念",
+"exact": false
+},
+"跨境电商": {
+"code": "BK1115",
+"type": "concept",
+"matchedName": "跨境电商",
+"exact": true
+},
+"金属铅": {
+"code": "BK1789",
+"type": "concept",
+"matchedName": "金属铅",
+"exact": true
+},
+"存储芯片": {
+"code": "BK1137",
+"type": "concept",
+"matchedName": "存储芯片",
+"exact": true
+},
+"3D打印": {
+"code": "BK0619",
+"type": "concept",
+"matchedName": "3D打印",
+"exact": true
+},
+"ETC": {
+"code": "BK0875",
+"type": "concept",
+"matchedName": "ETC",
+"exact": true
+},
+"OLED": {
+"code": "BK0840",
+"type": "concept",
+"matchedName": "OLED",
+"exact": true
+},
+"绿色电力": {
+"code": "BK1024",
+"type": "concept",
+"matchedName": "绿色电力",
+"exact": true
+},
+"换电概念": {
+"code": "BK0985",
+"type": "concept",
+"matchedName": "换电概念",
+"exact": true
+},
+"先进封装": {
+"code": "BK1101",
+"type": "concept",
+"matchedName": "先进封装",
+"exact": true
+},
+"MCU芯片": {
+"code": "BK1777",
+"type": "concept",
+"matchedName": "MCU芯片",
+"exact": true
+},
+"减肥药": {
+"code": "BK1146",
+"type": "concept",
+"matchedName": "减肥药",
+"exact": true
+},
+"创新药": {
+"code": "BK1106",
+"type": "concept",
+"matchedName": "创新药",
+"exact": true
+},
+"旅游概念": {
+"code": "BK0692",
+"type": "concept",
+"matchedName": "旅游概念",
+"exact": true
+},
+"物联网": {
+"code": "BK0554",
+"type": "concept",
+"matchedName": "物联网",
+"exact": true
+},
+"培育钻石": {
+"code": "BK1023",
+"type": "concept",
+"matchedName": "培育钻石",
+"exact": true
+},
+"供销社": {
+"code": "BK1109",
+"type": "concept",
+"matchedName": "供销社概念",
+"exact": false
+},
+"锂电池概念": {
+"code": "BK0574",
+"type": "concept",
+"matchedName": "锂电池概念",
+"exact": true
+},
+"人形机器人": {
+"code": "BK1184",
+"type": "concept",
+"matchedName": "人形机器人",
+"exact": true
+},
+"百度概念": {
+"code": "BK0845",
+"type": "concept",
+"matchedName": "百度概念",
+"exact": true
+},
+"磷化工": {
+"code": "BK1010",
+"type": "concept",
+"matchedName": "磷化工",
+"exact": true
+},
+"新型城镇化": {
+"code": "BK1080",
+"type": "concept",
+"matchedName": "新型城镇化",
+"exact": true
+},
+"电力物联网": {
+"code": "BK0581",
+"type": "concept",
+"matchedName": "智能电网",
+"exact": false
+},
+"土壤修复": {
+"code": "BK1070",
+"type": "concept",
+"matchedName": "土壤修复",
+"exact": true
+},
+"创投": {
+"code": "BK0506",
+"type": "concept",
+"matchedName": "创投",
+"exact": true
+},
+"苹果概念": {
+"code": "BK0666",
+"type": "concept",
+"matchedName": "苹果概念",
+"exact": true
+},
+"粤港澳大湾区": {
+"code": "BK0677",
+"type": "concept",
+"matchedName": "粤港自贸",
+"exact": false
+},
+"福建自贸区": {
+"code": "BK1785",
+"type": "concept",
+"matchedName": "福建自贸区",
+"exact": true
+},
+"代糖概念": {
+"code": "BK0938",
+"type": "concept",
+"matchedName": "代糖概念",
+"exact": true
+},
+"飞行汽车(eVTOL)": {
+"code": "BK1157",
+"type": "concept",
+"matchedName": "飞行汽车(eVTOL)",
+"exact": true
+},
+"融资融券": {
+"code": "BK0596",
+"type": "concept",
+"matchedName": "融资融券",
+"exact": true
+},
+"PVDF概念": {
+"code": "BK1012",
+"type": "concept",
+"matchedName": "PVDF概念",
+"exact": true
+},
+"国资云": {
+"code": "BK1008",
+"type": "concept",
+"matchedName": "国资云概念",
+"exact": false
+},
+"超导概念": {
+"code": "BK0679",
+"type": "concept",
+"matchedName": "超导概念",
+"exact": true
+},
+"青蒿素": {
+"code": "BK0872",
+"type": "concept",
+"matchedName": "青蒿素",
+"exact": true
+},
+"MLOps概念": {
+"code": "BK1132",
+"type": "concept",
+"matchedName": "MLOps概念",
+"exact": true
+},
+"碳纤维": {
+"code": "BK1171",
+"type": "concept",
+"matchedName": "碳纤维",
+"exact": true
+},
+"信创": {
+"code": "BK1104",
+"type": "concept",
+"matchedName": "信创",
+"exact": true
+},
+"液冷服务器": {
+"code": "BK1138",
+"type": "concept",
+"matchedName": "液冷服务器",
+"exact": true
+},
+"乡村振兴": {
+"code": "BK0834",
+"type": "concept",
+"matchedName": "乡村振兴",
+"exact": true
+},
+"AI视频": {
+"code": "BK1761",
+"type": "concept",
+"matchedName": "AI视频",
+"exact": true
+},
+"军民融合": {
+"code": "BK0808",
+"type": "concept",
+"matchedName": "军民融合",
+"exact": true
+},
+"职业教育": {
+"code": "BK1022",
+"type": "concept",
+"matchedName": "职业教育",
+"exact": true
+},
+"房屋检测": {
+"code": "BK1179",
+"type": "concept",
+"matchedName": "房屋检测",
+"exact": true
+},
+"参股保险": {
+"code": "BK0604",
+"type": "concept",
+"matchedName": "参股保险",
+"exact": true
+},
+"光刻胶": {
+"code": "BK1753",
+"type": "concept",
+"matchedName": "光刻胶",
+"exact": true
+},
+"快手概念": {
+"code": "BK0972",
+"type": "concept",
+"matchedName": "快手概念",
+"exact": true
+},
+"高端装备": {
+"code": "BK1762",
+"type": "concept",
+"matchedName": "高端装备",
+"exact": true
+},
+"华为汽车": {
+"code": "BK0984",
+"type": "concept",
+"matchedName": "华为汽车",
+"exact": true
+},
+"第三代半导体": {
+"code": "BK0952",
+"type": "concept",
+"matchedName": "第三代半导体",
+"exact": true
+},
+"数据要素": {
+"code": "BK1135",
+"type": "concept",
+"matchedName": "数据要素",
+"exact": true
+},
+"抽水蓄能": {
+"code": "BK1003",
+"type": "concept",
+"matchedName": "抽水蓄能",
+"exact": true
+},
+"一体化压铸": {
+"code": "BK1093",
+"type": "concept",
+"matchedName": "汽车一体化压铸",
+"exact": false
+},
+"金属锌": {
+"code": "BK1788",
+"type": "concept",
+"matchedName": "金属锌",
+"exact": true
+},
+"AIGC概念": {
+"code": "BK1111",
+"type": "concept",
+"matchedName": "AIGC概念",
+"exact": true
+},
+"2026中报预增": {
+"code": "BK1749",
+"type": "concept",
+"matchedName": "2026中报预增",
+"exact": true
+},
+"智能穿戴": {
+"code": "BK0641",
+"type": "concept",
+"matchedName": "智能穿戴",
+"exact": true
+},
+"农村电商": {
+"code": "BK1767",
+"type": "concept",
+"matchedName": "农村电商",
+"exact": true
+},
+"HJT电池": {
+"code": "BK0908",
+"type": "concept",
+"matchedName": "HJT电池",
+"exact": true
+},
+"数字水印": {
+"code": "BK1129",
+"type": "concept",
+"matchedName": "数字水印",
+"exact": true
+},
+"华为概念": {
+"code": "BK0854",
+"type": "concept",
+"matchedName": "华为概念",
+"exact": true
+},
+"数字经济": {
+"code": "BK1061",
+"type": "concept",
+"matchedName": "数字经济",
+"exact": true
+},
+"智慧城市": {
+"code": "BK0628",
+"type": "concept",
+"matchedName": "智慧城市",
+"exact": true
+},
+"动力电池回收": {
+"code": "BK1052",
+"type": "concept",
+"matchedName": "动力电池回收",
+"exact": true
+},
+"TOPCON电池": {
+"code": "BK1097",
+"type": "concept",
+"matchedName": "TOPCon电池",
+"exact": false
+},
+"AI手机": {
+"code": "BK1162",
+"type": "concept",
+"matchedName": "AI手机",
+"exact": true
+},
+"电子纸": {
+"code": "BK1057",
+"type": "concept",
+"matchedName": "电子纸概念",
+"exact": false
+},
+"两轮车": {
+"code": "BK1780",
+"type": "concept",
+"matchedName": "两轮车",
+"exact": true
+},
+"数字货币": {
+"code": "BK0883",
+"type": "concept",
+"matchedName": "数字货币",
+"exact": true
+},
+"辅助生殖": {
+"code": "BK0939",
+"type": "concept",
+"matchedName": "辅助生殖",
+"exact": true
+},
+"金属钴": {
+"code": "BK1787",
+"type": "concept",
+"matchedName": "金属钴",
+"exact": true
+},
+"新型工业化": {
+"code": "BK1150",
+"type": "concept",
+"matchedName": "新型工业化",
+"exact": true
+},
+"充电桩": {
+"code": "BK0700",
+"type": "concept",
+"matchedName": "充电桩",
+"exact": true
+},
+"移动支付": {
+"code": "BK0556",
+"type": "concept",
+"matchedName": "移动支付",
+"exact": true
+},
+"垃圾分类": {
+"code": "BK0873",
+"type": "concept",
+"matchedName": "垃圾分类",
+"exact": true
+},
+"华为鲲鹏": {
+"code": "BK1781",
+"type": "concept",
+"matchedName": "华为鲲鹏",
+"exact": true
+},
+"金属铜": {
+"code": "BK1791",
+"type": "concept",
+"matchedName": "金属铜",
+"exact": true
+},
+"超超临界发电": {
+"code": "BK1087",
+"type": "concept",
+"matchedName": "超超临界发电",
+"exact": true
+},
+"环氧丙烷": {
+"code": "BK1011",
+"type": "concept",
+"matchedName": "环氧丙烷",
+"exact": true
+},
+"BC电池": {
+"code": "BK1148",
+"type": "concept",
+"matchedName": "BC电池",
+"exact": true
+},
+"租售同权": {
+"code": "BK0822",
+"type": "concept",
+"matchedName": "租售同权",
+"exact": true
+},
+"脑机接口": {
+"code": "BK0706",
+"type": "concept",
+"matchedName": "脑机接口",
+"exact": true
+},
+"安防": {
+"code": "BK0667",
+"type": "concept",
+"matchedName": "安防概念",
+"exact": false
+},
+"体育产业": {
+"code": "BK0708",
+"type": "concept",
+"matchedName": "体育产业",
+"exact": true
+},
+"网络安全": {
+"code": "BK0655",
+"type": "concept",
+"matchedName": "网络安全",
+"exact": true
+},
+"黄金概念": {
+"code": "BK0547",
+"type": "concept",
+"matchedName": "黄金概念",
+"exact": true
+},
+"空气能热泵": {
+"code": "BK1102",
+"type": "concept",
+"matchedName": "空气能热泵",
+"exact": true
+},
+"低空经济": {
+"code": "BK1166",
+"type": "concept",
+"matchedName": "低空经济",
+"exact": true
+},
+"芯片概念": {
+"code": "BK0891",
+"type": "concept",
+"matchedName": "芯片概念",
+"exact": true
+},
+"数字孪生": {
+"code": "BK0861",
+"type": "concept",
+"matchedName": "数字孪生",
+"exact": true
+},
+"拼多多概念": {
+"code": "BK0957",
+"type": "concept",
+"matchedName": "拼多多概念",
+"exact": true
+},
+"无人机": {
+"code": "BK0704",
+"type": "concept",
+"matchedName": "无人机",
+"exact": true
+},
+"雅下水电概念": {
+"code": "BK1192",
+"type": "concept",
+"matchedName": "雅下水电概念",
+"exact": true
+},
+"深股通": {
+"code": "BK0804",
+"type": "concept",
+"matchedName": "深股通",
+"exact": true
+},
+"Web3.0": {
+"code": "BK1110",
+"type": "concept",
+"matchedName": "Web3.0",
+"exact": true
+},
+"土地流转": {
+"code": "BK0632",
+"type": "concept",
+"matchedName": "土地流转",
+"exact": true
+},
+"智谱AI": {
+"code": "BK1182",
+"type": "concept",
+"matchedName": "智谱AI概念",
+"exact": false
+},
+"生物疫苗": {
+"code": "BK0548",
+"type": "concept",
+"matchedName": "生物疫苗",
+"exact": true
+},
+"英伟达概念": {
+"code": "BK1161",
+"type": "concept",
+"matchedName": "英伟达概念",
+"exact": true
+},
+"汽车热管理": {
+"code": "BK1089",
+"type": "concept",
+"matchedName": "汽车热管理",
+"exact": true
+},
+"空间计算": {
+"code": "BK1143",
+"type": "concept",
+"matchedName": "空间计算",
+"exact": true
+},
+"氟化工概念": {
+"code": "BK0690",
+"type": "concept",
+"matchedName": "氟化工概念",
+"exact": true
+},
+"转基因": {
+"code": "BK0907",
+"type": "concept",
+"matchedName": "转基因",
+"exact": true
+},
+"肝炎概念": {
+"code": "BK1078",
+"type": "concept",
+"matchedName": "肝炎概念",
+"exact": true
+},
+"消费电子概念": {
+"code": "BK1646",
+"type": "concept",
+"matchedName": "消费电子概念",
+"exact": true
+},
+"核污染防治": {
+"code": "BK0983",
+"type": "concept",
+"matchedName": "核污染防治",
+"exact": true
+},
+"算力租赁": {
+"code": "BK1792",
+"type": "concept",
+"matchedName": "算力租赁",
+"exact": true
+},
+"光刻机": {
+"code": "BK0884",
+"type": "concept",
+"matchedName": "光刻机",
+"exact": true
+},
+"人造肉": {
+"code": "BK0866",
+"type": "concept",
+"matchedName": "人造肉",
+"exact": true
+},
+"石墨烯": {
+"code": "BK0617",
+"type": "concept",
+"matchedName": "石墨烯",
+"exact": true
+},
+"MiniLED": {
+"code": "BK0902",
+"type": "concept",
+"matchedName": "MiniLED",
+"exact": true
+},
+"钒电池": {
+"code": "BK1095",
+"type": "concept",
+"matchedName": "钒电池",
+"exact": true
+},
+"小红书概念": {
+"code": "BK1187",
+"type": "concept",
+"matchedName": "小红书概念",
+"exact": true
+},
+"乳业": {
+"code": "BK0892",
+"type": "concept",
+"matchedName": "乳业",
+"exact": true
+},
+"海工装备": {
+"code": "BK0601",
+"type": "concept",
+"matchedName": "海工装备",
+"exact": true
+},
+"互联网金融": {
+"code": "BK0637",
+"type": "concept",
+"matchedName": "互联网金融",
+"exact": true
+},
+"大飞机": {
+"code": "BK0814",
+"type": "concept",
+"matchedName": "大飞机",
+"exact": true
+},
+"广东自贸区": {
+"code": "BK1786",
+"type": "concept",
+"matchedName": "广东自贸区",
+"exact": true
+},
+"小米汽车": {
+"code": "BK1155",
+"type": "concept",
+"matchedName": "小米汽车",
+"exact": true
+},
+"举牌": {
+"code": "BK0685",
+"type": "concept",
+"matchedName": "举牌",
+"exact": true
+},
+"电子身份证": {
+"code": "BK1075",
+"type": "concept",
+"matchedName": "电子身份证",
+"exact": true
+},
+"民爆概念": {
+"code": "BK1066",
+"type": "concept",
+"matchedName": "民爆概念",
+"exact": true
+},
+"减速器": {
+"code": "BK1100",
+"type": "concept",
+"matchedName": "减速器",
+"exact": true
+},
+"虚拟数字人": {
+"code": "BK1055",
+"type": "concept",
+"matchedName": "虚拟数字人",
+"exact": true
+},
+"机器视觉": {
+"code": "BK0998",
+"type": "concept",
+"matchedName": "机器视觉",
+"exact": true
+},
+"6G概念": {
+"code": "BK0964",
+"type": "concept",
+"matchedName": "6G概念",
+"exact": true
+},
+"华为欧拉": {
+"code": "BK1013",
+"type": "concept",
+"matchedName": "华为欧拉",
+"exact": true
+},
+"宠物经济": {
+"code": "BK0993",
+"type": "concept",
+"matchedName": "宠物经济",
+"exact": true
+},
+"合成生物": {
+"code": "BK1174",
+"type": "concept",
+"matchedName": "合成生物",
+"exact": true
+},
+"虚拟电厂": {
+"code": "BK0958",
+"type": "concept",
+"matchedName": "虚拟电厂",
+"exact": true
+},
+"光伏概念": {
+"code": "BK0588",
+"type": "concept",
+"matchedName": "光伏概念",
+"exact": true
+},
+"预制菜": {
+"code": "BK1025",
+"type": "concept",
+"matchedName": "预制菜概念",
+"exact": false
+},
+"超级品牌": {
+"code": "BK0811",
+"type": "concept",
+"matchedName": "超级品牌",
+"exact": true
+},
+"人工智能": {
+"code": "BK0800",
+"type": "concept",
+"matchedName": "人工智能",
+"exact": true
+},
+"智慧政务": {
+"code": "BK0886",
+"type": "concept",
+"matchedName": "智慧政务",
+"exact": true
+},
+"军工": {
+"code": "BK0490",
+"type": "concept",
+"matchedName": "军工",
+"exact": true
+},
+"AI应用": {
+"code": "BK1629",
+"type": "concept",
+"matchedName": "AI应用",
+"exact": true
+},
+"区块链": {
+"code": "BK0830",
+"type": "concept",
+"matchedName": "区块链",
+"exact": true
+},
+"智能家居": {
+"code": "BK0680",
+"type": "concept",
+"matchedName": "智能家居",
+"exact": true
+},
+"数据确权": {
+"code": "BK1118",
+"type": "concept",
+"matchedName": "数据确权",
+"exact": true
+},
+"虚拟现实": {
+"code": "BK0722",
+"type": "concept",
+"matchedName": "虚拟现实",
+"exact": true
+},
+"统一大市场": {
+"code": "BK1077",
+"type": "concept",
+"matchedName": "统一大市场",
+"exact": true
+},
+"特高压": {
+"code": "BK0918",
+"type": "concept",
+"matchedName": "特高压",
+"exact": true
+},
+"鸿蒙概念": {
+"code": "BK0953",
+"type": "concept",
+"matchedName": "鸿蒙概念",
+"exact": true
+},
+"冷链物流": {
+"code": "BK0852",
+"type": "concept",
+"matchedName": "冷链物流",
+"exact": true
+},
+"汽车电子": {
+"code": "BK1783",
+"type": "concept",
+"matchedName": "汽车电子",
+"exact": true
+},
+"页岩气": {
+"code": "BK0603",
+"type": "concept",
+"matchedName": "页岩气",
+"exact": true
+},
+"DRG/DIP": {
+"code": "BK1054",
+"type": "concept",
+"matchedName": "DRG/DIP",
+"exact": true
+},
+"天津自贸区": {
+"code": "BK1774",
+"type": "concept",
+"matchedName": "天津自贸区",
+"exact": true
+},
+"卫星导航": {
+"code": "BK0629",
+"type": "concept",
+"matchedName": "卫星导航",
+"exact": true
+},
+"生态农业": {
+"code": "BK0669",
+"type": "concept",
+"matchedName": "生态农业",
+"exact": true
+},
+"光纤概念": {
+"code": "BK1660",
+"type": "concept",
+"matchedName": "光纤概念",
+"exact": true
+},
+"水利": {
+"code": "BK0597",
+"type": "concept",
+"matchedName": "水利建设",
+"exact": false
+},
+"计算机设备": {
+"code": "BK0735",
+"type": "industry",
+"matchedName": "计算机设备",
+"exact": true
+},
+"燃气": {
+"code": "BK1028",
+"type": "industry",
+"matchedName": "燃气Ⅱ",
+"exact": false
+},
+"工程机械": {
+"code": "BK0739",
+"type": "industry",
+"matchedName": "工程机械",
+"exact": true
+},
+"其他电子": {
+"code": "BK1223",
+"type": "industry",
+"matchedName": "其他电子Ⅱ",
+"exact": false
+},
+"半导体": {
+"code": "BK1036",
+"type": "industry",
+"matchedName": "半导体",
+"exact": true
+},
+"化学制药": {
+"code": "BK0465",
+"type": "industry",
+"matchedName": "化学制药",
+"exact": true
+},
+"建筑材料": {
+"code": "BK1208",
+"type": "industry",
+"matchedName": "建筑材料",
+"exact": true
+},
+"电子化学品": {
+"code": "BK1039",
+"type": "industry",
+"matchedName": "电子化学品Ⅱ",
+"exact": false
+},
+"黑色家电": {
+"code": "BK1241",
+"type": "industry",
+"matchedName": "黑色家电",
+"exact": true
+},
+"轨交设备": {
+"code": "BK1236",
+"type": "industry",
+"matchedName": "轨交设备Ⅱ",
+"exact": false
+},
+"电池": {
+"code": "BK1033",
+"type": "industry",
+"matchedName": "电池",
+"exact": true
+},
+"非金属材料": {
+"code": "BK1020",
+"type": "industry",
+"matchedName": "非金属材料Ⅱ",
+"exact": false
+},
+"建筑装饰": {
+"code": "BK1209",
+"type": "industry",
+"matchedName": "建筑装饰",
+"exact": true
+},
+"橡胶制品": {
+"code": "BK1018",
+"type": "industry",
+"matchedName": "橡胶",
+"exact": false
+},
+"元件": {
+"code": "BK0459",
+"type": "industry",
+"matchedName": "元件",
+"exact": true
+},
+"物流": {
+"code": "BK0422",
+"type": "industry",
+"matchedName": "物流",
+"exact": true
+},
+"其他电源设备": {
+"code": "BK1034",
+"type": "industry",
+"matchedName": "其他电源设备Ⅱ",
+"exact": false
+},
+"白色家电": {
+"code": "BK1239",
+"type": "industry",
+"matchedName": "白色家电",
+"exact": true
+},
+"美容护理": {
+"code": "BK1035",
+"type": "industry",
+"matchedName": "美容护理",
+"exact": true
+},
+"中药": {
+"code": "BK1040",
+"type": "industry",
+"matchedName": "中药Ⅱ",
+"exact": false
+},
+"小金属": {
+"code": "BK1027",
+"type": "industry",
+"matchedName": "小金属",
+"exact": true
+},
+"影视院线": {
+"code": "BK1222",
+"type": "industry",
+"matchedName": "影视院线",
+"exact": true
+},
+"贵金属": {
+"code": "BK0732",
+"type": "industry",
+"matchedName": "贵金属",
+"exact": true
+},
+"化学原料": {
+"code": "BK1019",
+"type": "industry",
+"matchedName": "化学原料",
+"exact": true
+},
+"综合": {
+"code": "BK0539",
+"type": "industry",
+"matchedName": "综合Ⅱ",
+"exact": false
+},
+"金属新材料": {
+"code": "BK1288",
+"type": "industry",
+"matchedName": "金属新材料",
+"exact": true
+},
+"软件开发": {
+"code": "BK0737",
+"type": "industry",
+"matchedName": "软件开发",
+"exact": true
+},
+"纺织制造": {
+"code": "BK1224",
+"type": "industry",
+"matchedName": "纺织制造",
+"exact": true
+},
+"通信服务": {
+"code": "BK0736",
+"type": "industry",
+"matchedName": "通信服务",
+"exact": true
+},
+"医疗器械": {
+"code": "BK1041",
+"type": "industry",
+"matchedName": "医疗器械",
+"exact": true
+},
+"文化传媒": {
+"code": "BK0486",
+"type": "industry",
+"matchedName": "传媒",
+"exact": false
+},
+"自动化设备": {
+"code": "BK1237",
+"type": "industry",
+"matchedName": "自动化设备",
+"exact": true
+},
+"化学纤维": {
+"code": "BK0471",
+"type": "industry",
+"matchedName": "化学纤维",
+"exact": true
+},
+"游戏": {
+"code": "BK1046",
+"type": "industry",
+"matchedName": "游戏Ⅱ",
+"exact": false
+},
+"服装家纺": {
+"code": "BK1225",
+"type": "industry",
+"matchedName": "服装家纺",
+"exact": true
+},
+"银行": {
+"code": "BK0475",
+"type": "industry",
+"matchedName": "银行Ⅱ",
+"exact": false
+},
+"养殖业": {
+"code": "BK1259",
+"type": "industry",
+"matchedName": "养殖业",
+"exact": true
+},
+"互联网电商": {
+"code": "BK1268",
+"type": "industry",
+"matchedName": "互联网电商",
+"exact": true
+},
+"贸易": {
+"code": "BK0484",
+"type": "industry",
+"matchedName": "贸易Ⅱ",
+"exact": false
+},
+"家居用品": {
+"code": "BK0440",
+"type": "industry",
+"matchedName": "家居用品",
+"exact": true
+},
+"工业金属": {
+"code": "BK1287",
+"type": "industry",
+"matchedName": "工业金属",
+"exact": true
+},
+"环境治理": {
+"code": "BK1235",
+"type": "industry",
+"matchedName": "环境治理",
+"exact": true
+},
+"生物制品": {
+"code": "BK1044",
+"type": "industry",
+"matchedName": "生物制品",
+"exact": true
+},
+"风电设备": {
+"code": "BK1032",
+"type": "industry",
+"matchedName": "风电设备",
+"exact": true
+},
+"通信设备": {
+"code": "BK0448",
+"type": "industry",
+"matchedName": "通信设备",
+"exact": true
+},
+"多元金融": {
+"code": "BK0738",
+"type": "industry",
+"matchedName": "多元金融",
+"exact": true
+},
+"农产品加工": {
+"code": "BK1256",
+"type": "industry",
+"matchedName": "农产品加工",
+"exact": true
+},
+"军工电子": {
+"code": "BK1233",
+"type": "industry",
+"matchedName": "军工电子Ⅱ",
+"exact": false
+},
+"证券": {
+"code": "BK0473",
+"type": "industry",
+"matchedName": "证券Ⅱ",
+"exact": false
+},
+"教育": {
+"code": "BK0740",
+"type": "industry",
+"matchedName": "教育",
+"exact": true
+},
+"厨卫电器": {
+"code": "BK1240",
+"type": "industry",
+"matchedName": "厨卫电器",
+"exact": true
+},
+"小家电": {
+"code": "BK1244",
+"type": "industry",
+"matchedName": "小家电",
+"exact": true
+},
+"化学制品": {
+"code": "BK0538",
+"type": "industry",
+"matchedName": "化学制品",
+"exact": true
+},
+"汽车零部件": {
+"code": "BK0481",
+"type": "industry",
+"matchedName": "汽车零部件",
+"exact": true
+},
+"医药商业": {
+"code": "BK1042",
+"type": "industry",
+"matchedName": "医药商业",
+"exact": true
+},
+"专用设备": {
+"code": "BK0910",
+"type": "industry",
+"matchedName": "专用设备",
+"exact": true
+},
+"通用设备": {
+"code": "BK0545",
+"type": "industry",
+"matchedName": "通用设备",
+"exact": true
+},
+"保险": {
+"code": "BK0474",
+"type": "industry",
+"matchedName": "保险Ⅱ",
+"exact": false
+},
+"钢铁": {
+"code": "BK0479",
+"type": "industry",
+"matchedName": "钢铁",
+"exact": true
+},
+"消费电子": {
+"code": "BK1037",
+"type": "industry",
+"matchedName": "消费电子",
+"exact": true
+},
+"电力": {
+"code": "BK0428",
+"type": "industry",
+"matchedName": "电力",
+"exact": true
+},
+"IT服务": {
+"code": "BK1238",
+"type": "industry",
+"matchedName": "IT服务Ⅱ",
+"exact": false
+},
+"塑料制品": {
+"code": "BK0454",
+"type": "industry",
+"matchedName": "塑料",
+"exact": false
+},
+"电网设备": {
+"code": "BK0457",
+"type": "industry",
+"matchedName": "电网设备",
+"exact": true
+},
+"造纸": {
+"code": "BK1267",
+"type": "industry",
+"matchedName": "造纸",
+"exact": true
+},
+"房地产": {
+"code": "BK1202",
+"type": "industry",
+"matchedName": "房地产",
+"exact": true
+},
+"光学光电子": {
+"code": "BK1038",
+"type": "industry",
+"matchedName": "光学光电子",
+"exact": true
+},
+"环保设备": {
+"code": "BK1234",
+"type": "industry",
+"matchedName": "环保设备Ⅱ",
+"exact": false
+},
+"电机": {
+"code": "BK1030",
+"type": "industry",
+"matchedName": "电机Ⅱ",
+"exact": false
+},
+"能源金属": {
+"code": "BK1015",
+"type": "industry",
+"matchedName": "能源金属",
+"exact": true
+},
+"医疗服务": {
+"code": "BK0727",
+"type": "industry",
+"matchedName": "医疗服务",
+"exact": true
+},
+"农化制品": {
+"code": "BK0731",
+"type": "industry",
+"matchedName": "农化制品",
+"exact": true
+},
+"包装印刷": {
+"code": "BK1265",
+"type": "industry",
+"matchedName": "包装印刷",
+"exact": true
+},
+"白酒": {
+"code": "BK1277",
+"type": "industry",
+"matchedName": "白酒Ⅱ",
+"exact": false
+},
+"光伏设备": {
+"code": "BK1031",
+"type": "industry",
+"matchedName": "光伏设备",
+"exact": true
+}
+}
