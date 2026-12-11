@@ -273,7 +273,7 @@ def main() -> int:
         sector = old.get("sector", sector)
         sector_concept = old.get("sectorConcept", sector_concept)
 
-    source = "同花顺行业/概念资金流 · 即时+3/5/10/20日累计"
+    source = "同花顺行业/概念资金流 · 即时/3/5/10/20日区间口径（非逐日累加）"
     data = {
         "generatedAt": datetime.now(BEIJING).isoformat(timespec="seconds"),
         "tradeDate": trade_date,
