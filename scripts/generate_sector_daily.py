@@ -35,9 +35,11 @@ HISTORY = ROOT / "data" / "history.json"
 BEIJING = timezone(timedelta(hours=8))
 YI = 1e8
 DAYS = 10
-BATCH = int(os.environ.get("SECTOR_BATCH", "80"))       # 单轮最多抓取板块数
-ROUNDS = int(os.environ.get("SECTOR_ROUNDS", "2"))      # 一次运行抓几轮
-SOFT_LIMIT = int(os.environ.get("SECTOR_SOFT_LIMIT", "480"))  # 全局软超时（秒）
+# 东财单 IP 配额约 30-40 次请求就会耗尽，且短时间内不恢复；实测同一 workflow 跑第二轮
+# 会 0/80 全废。改为每次 workflow 只抓一小批，靠多次 dispatch 拿到不同 runner 出口 IP。
+BATCH = int(os.environ.get("SECTOR_BATCH", "60"))
+ROUNDS = int(os.environ.get("SECTOR_ROUNDS", "1"))
+SOFT_LIMIT = int(os.environ.get("SECTOR_SOFT_LIMIT", "300"))
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
 URL = ("https://push2his.eastmoney.com/api/qt/stock/fflow/daykline/get"
        "?lmt=0&klt=101&fields1=f1,f2,f3,f7"
