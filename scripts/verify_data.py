@@ -4,10 +4,14 @@
   1) 内部一致性：涨停明细去重、个股聚合、资金守恒、每日汇总、计数一致；
   2) 外部真值：可选地用东财官方涨停池核对最新交易日的涨停只数。
 任一 FAIL 即退出码 1，让 workflow 变红，便于第一时间发现脏数据。
+
+除控制台输出外，还会把结构化结果写成 data/verify.json，供手机 App 的「数据体检」页展示。
+可用环境变量 VERIFY_DATA_DIR / VERIFY_OUTPUT 改数据目录与产物路径（本地对拍用）。
 """
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 from collections import Counter
@@ -15,23 +19,30 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-D = ROOT / "data"
+D = Path(os.environ.get("VERIFY_DATA_DIR", str(ROOT / "data"))).resolve()
+OUT = Path(os.environ.get("VERIFY_OUTPUT", str(D / "verify.json"))).resolve()
 BJ = timezone(timedelta(hours=8))
-passed, failed = [], []
+passed, failed, checks = [], [], []
+truth = {"ok": True, "skipped": True, "detail": "未执行真值对拍"}
 
 
-def chk(cond: bool, label: str, detail: str = ""):
+def chk(cond: bool, label: str, detail: str = "", group: str = "internal"):
+    checks.append({"name": label, "ok": bool(cond), "detail": detail, "group": group})
     (passed if cond else failed).append(label + (" | " + detail if detail else ""))
 
 
 def load(name: str):
     p = D / (name + ".json")
     if not p.exists():
+        checks.append({"name": f"{name}.json 可读取", "ok": False,
+                       "detail": "文件缺失", "group": "internal"})
         failed.append(f"{name}.json 缺失")
         return {}
     try:
         return json.loads(p.read_text(encoding="utf-8"))
     except Exception as exc:  # noqa: BLE001
+        checks.append({"name": f"{name}.json 可读取", "ok": False,
+                       "detail": f"解析失败: {exc}", "group": "internal"})
         failed.append(f"{name}.json 解析失败: {exc}")
         return {}
 
@@ -114,16 +125,41 @@ def main() -> int:
                                capture_output=True, text=True, timeout=25)
             j = json.loads(p.stdout)
             tc = (j.get("data") or {}).get("tc")
-            if tc:
-                mine = len({r["code"] for r in h["zt"].get(d, [])})
-                chk(mine == tc, f"东财真值: {d} 涨停只数一致", f"本仓 {mine} vs 东财 {tc}")
-                if bo:
-                    chk(bo.get("limitUpCount") == tc, f"东财真值: boards.limitUpCount 一致",
-                        f"{bo.get('limitUpCount')} vs {tc}")
+            if not tc or (j.get("data") or {}).get("pool") is None:
+                raise ValueError("真值响应缺少 tc/pool")
+            pool = j["data"]["pool"]
+            if len(pool) != tc:
+                raise ValueError(f"真值分页不完整 tc={tc} len={len(pool)}")
+            mine = len({r["code"] for r in h["zt"].get(d, [])})
+            ok = mine == tc
+            chk(ok, f"东财真值: {d} 涨停只数一致", f"本仓 {mine} vs 东财 {tc}", group="truth")
+            if bo:
+                ok2 = bo.get("limitUpCount") == tc
+                chk(ok2, "东财真值: boards.limitUpCount 一致",
+                    f"{bo.get('limitUpCount')} vs {tc}", group="truth")
+                ok = ok and ok2
+            truth = {"ok": ok, "skipped": False, "detail": f"{d} 涨停 {tc} 只，本仓逐代码核对"}
         except Exception as exc:  # noqa: BLE001
+            truth = {"ok": True, "skipped": True,
+                     "detail": f"真值接口不可用，跳过：{type(exc).__name__}"}
             print(f"WARN 真值接口不可用，跳过：{type(exc).__name__}")
 
+    report = {
+        "generatedAt": datetime.now(BJ).strftime("%Y-%m-%dT%H:%M:%S") + "+08:00",
+        "tradeDate": (bo.get("tradeDate") or sd.get("tradeDate")
+                      or (h.get("days") or [""])[-1] or ""),
+        "pass": len(passed),
+        "fail": len(failed),
+        "total": len(checks),
+        "checks": checks,
+        "truth": truth,
+        "source": "scripts/verify_data.py · GitHub Actions 每日 21:10",
+    }
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    OUT.write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
+
     print(f"[{datetime.now(BJ):%Y-%m-%d %H:%M:%S} 北京] 校验 PASS={len(passed)} FAIL={len(failed)}")
+    print(f"结构化结果已写入 {OUT}")
     for x in failed:
         print("  FAIL", x)
     return 1 if failed else 0

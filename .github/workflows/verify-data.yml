@@ -1,13 +1,18 @@
 name: Verify Data Accuracy
 
-# 每日盘后核验汇总数据集的准确性（纯标准库，约 10 秒）；失败即在 Actions 里标红。
+# 每日盘后核验汇总数据集的准确性（纯标准库，约 10 秒）；
+# 结果写成 data/verify.json 供 App「数据体检」页展示，FAIL 时 workflow 仍标红。
 on:
   schedule:
     - cron: '10 13 * * 1-5'   # UTC 13:10 = 北京 21:10（数据生成完成后）
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: stock-data
+  cancel-in-progress: false
 
 jobs:
   verify:
@@ -16,4 +21,24 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Run accuracy checks
+        id: verify
+        continue-on-error: true
         run: python scripts/verify_data.py
+      - name: Publish verify.json
+        if: always()
+        run: |
+          git config user.name "stock-data-bot"
+          git config user.email "stock-data-bot@users.noreply.github.com"
+          git fetch origin master
+          git add data/verify.json
+          if git diff --cached --quiet origin/master -- data/verify.json; then
+            echo "No verification changes."
+          else
+            git reset --soft origin/master
+            git commit -m "chore: publish data verification $(date -u +%Y-%m-%dT%H:%M:%SZ)" -- data/verify.json
+            git push origin HEAD:master
+            echo "Pushed verification report."
+          fi
+      - name: Mark workflow failed when checks failed
+        if: steps.verify.outcome == 'failure'
+        run: exit 1

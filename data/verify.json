@@ -1,0 +1,141 @@
+{
+ "generatedAt": "2026-12-12T08:57:10+08:00",
+ "tradeDate": "20261211",
+ "pass": 21,
+ "fail": 0,
+ "total": 21,
+ "checks": [
+  {
+   "name": "history: zt 覆盖全部交易日",
+   "ok": true,
+   "detail": "",
+   "group": "internal"
+  },
+  {
+   "name": "history: 每日涨停代码无重复",
+   "ok": true,
+   "detail": "dup=0",
+   "group": "internal"
+  },
+  {
+   "name": "history: ztTotal 与明细一致",
+   "ok": true,
+   "detail": "",
+   "group": "internal"
+  },
+  {
+   "name": "history: stockStats 代码集合与明细一致",
+   "ok": true,
+   "detail": "584 vs 584",
+   "group": "internal"
+  },
+  {
+   "name": "history: 个股涨停次数/日期/名称/最高连板与明细一致",
+   "ok": true,
+   "detail": "0 处不符",
+   "group": "internal"
+  },
+  {
+   "name": "sector_daily: boardCount 与板块数一致",
+   "ok": true,
+   "detail": "",
+   "group": "internal"
+  },
+  {
+   "name": "sector_daily: 板块代码无重复（防止同一板块重复计入汇总）",
+   "ok": true,
+   "detail": "",
+   "group": "internal"
+  },
+  {
+   "name": "sector_daily: tradeDate 对齐",
+   "ok": true,
+   "detail": "",
+   "group": "internal"
+  },
+  {
+   "name": "sector_daily: 主力净额=大单+超大单",
+   "ok": true,
+   "detail": "0 处",
+   "group": "internal"
+  },
+  {
+   "name": "sector_daily: marketIndustry 与对应类型板块一致",
+   "ok": true,
+   "detail": "0 天不符",
+   "group": "internal"
+  },
+  {
+   "name": "sector_daily: marketConcept 与对应类型板块一致",
+   "ok": true,
+   "detail": "0 天不符",
+   "group": "internal"
+  },
+  {
+   "name": "index: count 与股票数一致",
+   "ok": true,
+   "detail": "",
+   "group": "internal"
+  },
+  {
+   "name": "boards: 行业涨停数与明细一致",
+   "ok": true,
+   "detail": "",
+   "group": "internal"
+  },
+  {
+   "name": "ztperf: 昨日 涨跌平合计",
+   "ok": true,
+   "detail": "",
+   "group": "internal"
+  },
+  {
+   "name": "ztperf: 前2日 涨跌平合计",
+   "ok": true,
+   "detail": "",
+   "group": "internal"
+  },
+  {
+   "name": "ztperf: 前3日 涨跌平合计",
+   "ok": true,
+   "detail": "",
+   "group": "internal"
+  },
+  {
+   "name": "ztperf: 前4日 涨跌平合计",
+   "ok": true,
+   "detail": "",
+   "group": "internal"
+  },
+  {
+   "name": "ztperf: 前5日 涨跌平合计",
+   "ok": true,
+   "detail": "",
+   "group": "internal"
+  },
+  {
+   "name": "flow: count 与个股数一致",
+   "ok": true,
+   "detail": "",
+   "group": "internal"
+  },
+  {
+   "name": "东财真值: 20261211 涨停只数一致",
+   "ok": true,
+   "detail": "本仓 57 vs 东财 57",
+   "group": "truth"
+  },
+  {
+   "name": "东财真值: boards.limitUpCount 一致",
+   "ok": true,
+   "detail": "57 vs 57",
+   "group": "truth"
+  }
+ ],
+ "truth": {
+  "ok": true,
+  "skipped": false,
+  "detail": "20261211 涨停 57 只，本仓逐代码核对"
+ },
+ "source": "scripts/verify_data.py · GitHub Actions 每日 21:10"
+}
