@@ -1,9 +1,9 @@
 {
- "generatedAt": "2026-12-12T09:09:58+08:00",
+ "generatedAt": "2026-12-12T09:11:14+08:00",
  "tradeDate": "20261211",
- "pass": 23,
- "fail": 0,
- "total": 23,
+ "pass": 20,
+ "fail": 1,
+ "total": 21,
  "checks": [
   {
    "name": "history: zt 覆盖全部交易日",
@@ -43,7 +43,7 @@
   },
   {
    "name": "sector_daily: 板块代码无重复（防止同一板块重复计入汇总）",
-   "ok": true,
+   "ok": false,
    "detail": "",
    "group": "internal"
   },
@@ -57,18 +57,6 @@
    "name": "sector_daily: 主力净额=大单+超大单",
    "ok": true,
    "detail": "0 处",
-   "group": "internal"
-  },
-  {
-   "name": "sector_daily: marketIndustry 与对应类型板块一致",
-   "ok": true,
-   "detail": "0 天不符",
-   "group": "internal"
-  },
-  {
-   "name": "sector_daily: marketConcept 与对应类型板块一致",
-   "ok": true,
-   "detail": "0 天不符",
    "group": "internal"
   },
   {
