@@ -1,6 +1,7 @@
 name: Update Sector Daily Flow
 
-# 近 5 交易日「逐日」板块资金流动。东财 daykline 逐日真实值，非同花顺区间差分。
+# 近 10 交易日「逐日」板块资金流动。东财 daykline 逐日真实值，非同花顺区间差分。
+# board_flow_history.json 是板块全历史逐日库，一次抓取永久入库，多轮轮换补齐窗口。
 # 与 update-history 错峰 5 分钟，避免同一 concurrency 组排队过久。
 on:
   schedule:
@@ -18,7 +19,7 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -30,12 +31,12 @@ jobs:
           git config user.name "stock-data-bot"
           git config user.email "stock-data-bot@users.noreply.github.com"
           git fetch origin master
-          git add data/sector_daily.json
-          if git diff --cached --quiet origin/master -- data/sector_daily.json; then
+          git add data/sector_daily.json data/board_flow_history.json
+          if git diff --cached --quiet origin/master -- data/sector_daily.json data/board_flow_history.json; then
             echo "No sector daily changes."
           else
             git reset --soft origin/master
-            git commit -m "chore: update 5-day sector daily flow $(date -u +%Y-%m-%dT%H:%M:%SZ)" -- data/sector_daily.json
+            git commit -m "chore: update 10-day sector daily flow $(date -u +%Y-%m-%dT%H:%M:%SZ)" -- data/sector_daily.json data/board_flow_history.json
             git push origin HEAD:master
             echo "Pushed sector daily flow."
           fi

@@ -1,4 +1,4 @@
-"""生成「近 5 交易日逐日板块资金流动」sector_daily.json。
+"""生成「近 10 交易日逐日板块资金流动」sector_daily.json。
 
 背景：同花顺多周期接口（即时/3日/5日/10日/20日）返回的是各自**独立区间口径**，
 不是逐日累加（实测今日流入可能大于近3日流入），因此**不能用区间差分反推逐日**。
@@ -9,11 +9,17 @@
 stock_fund_flow_sector_hist_em 会先走 clist 拿板块代码因而不可用；故这里直连
 push2his.eastmoney.com 的 daykline，并用本地静态映射 scripts/em_board_codes.json 查 BK 代码。
 
+10 日窗口的关键设计：daykline 一次返回该板块**全历史**（本脚本取最近 40 个交易日），
+所以新增 data/board_flow_history.json 把每次成功抓取的真实逐日值按 BK 代码永久入库。
+生成 sector_daily.json 时直接从这个历史库按交易日窗口取值，而不是靠每日快照慢慢累积，
+也不会出现「窗口前 5 天被补 0」的假数据。每轮优先抓历史库里缺日期的板块，多轮即可补齐。
+
 单位：接口返回「元」，统一 /1e8 转成「亿元」。
 """
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import time
 import urllib.request
@@ -23,12 +29,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "sector_daily.json"
+HIST = ROOT / "data" / "board_flow_history.json"
 CODES = ROOT / "scripts" / "em_board_codes.json"
 HISTORY = ROOT / "data" / "history.json"
 BEIJING = timezone(timedelta(hours=8))
 YI = 1e8
-DAYS = 5
-BATCH = 80  # 每轮最多抓取的板块数（东财单 IP 有请求配额）
+DAYS = 10
+BATCH = int(os.environ.get("SECTOR_BATCH", "80"))       # 单轮最多抓取板块数
+ROUNDS = int(os.environ.get("SECTOR_ROUNDS", "2"))      # 一次运行抓几轮
+SOFT_LIMIT = int(os.environ.get("SECTOR_SOFT_LIMIT", "480"))  # 全局软超时（秒）
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
 URL = ("https://push2his.eastmoney.com/api/qt/stock/fflow/daykline/get"
        "?lmt=0&klt=101&fields1=f1,f2,f3,f7"
@@ -47,13 +56,21 @@ def r2(v):
         return 0.0
 
 
+def _pct(v):
+    try:
+        f = float(v)
+        return round(f if f == f else 0.0, 2)
+    except (TypeError, ValueError):
+        return 0.0
+
+
 def parse(raw: str):
     d = json.loads(raw)
     kl = (d.get("data") or {}).get("klines") or []
     if not kl:
         return None
     rows = []
-    for line in kl[-40:]:  # 只需要最近若干交易日
+    for line in kl[-40:]:  # 最近 40 个交易日，足够覆盖任意 10 日窗口
         p = line.split(",")
         if len(p) < 13:
             continue
@@ -65,7 +82,18 @@ def parse(raw: str):
             "super": r2(p[5]),
             "chg": _pct(p[12]),
         })
-    return rows
+    return rows or None
+
+
+def valid_rows(rows) -> bool:
+    """限流时东财会返回截断/重复的池数据；入库前做自洽校验，宁可下轮重抓也不污染历史库。"""
+    if not rows or len(rows) < DAYS:
+        return False
+    dates = [r["date"] for r in rows]
+    if len(set(dates)) != len(dates) or dates != sorted(dates):
+        return False
+    # 主力净额 = 大单 + 超大单，允许四舍五入误差
+    return all(abs(r["net"] - r["big"] - r["super"]) <= 0.06 for r in rows)
 
 
 def fetch(code: str):
@@ -92,14 +120,6 @@ def fetch(code: str):
         return None
 
 
-def _pct(v):
-    try:
-        f = float(v)
-        return round(f if f == f else 0.0, 2)
-    except (TypeError, ValueError):
-        return 0.0
-
-
 def fetch_one(code: str):
     rows = fetch(code)
     time.sleep(0.25)  # 控制速率，减少东财限流概率
@@ -124,81 +144,97 @@ def base_days() -> list[str]:
     return sorted(out)
 
 
-def main() -> int:
-    all_codes = json.loads(CODES.read_text(encoding="utf-8"))
-    days = base_days()
+def load_hist(all_codes: dict) -> dict:
+    """历史库 + 旧 sector_daily.json 迁移。结构：code -> {name,type,series:{date:[net,big,super,chg]}}。"""
+    hist: dict[str, dict] = {}
+    known = {v["code"] for v in all_codes.values()}
     try:
-        old = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else {}
+        raw = json.loads(HIST.read_text(encoding="utf-8"))
+        for code, item in (raw.get("boards") or {}).items():
+            series = item.get("series") or {}
+            if isinstance(series, dict) and series:
+                hist[code] = {
+                    "name": item.get("name") or code,
+                    "type": item.get("type") or "concept",
+                    "series": {d: v for d, v in series.items() if isinstance(v, list) and len(v) == 4},
+                }
     except Exception:
-        old = {}
-    old_boards = old.get("boards") or {}
-    old_days = old.get("days") or []
+        pass
 
-    # 东财对单 IP 有请求配额，一轮全量会被限流；改为每轮限量 + 轮换补齐，
-    # 优先补「还没有逐日数据的板块」，其次按交易日轮换刷新已有板块。
-    names = sorted(all_codes)
-    start = (int(days[-1][-2:]) * 37) % max(len(names), 1)
-    rotated = [names[(start + i) % len(names)] for i in range(len(names))]
-    missing = [n for n in rotated if n not in old_boards]
-    batch = (missing + [n for n in rotated if n in old_boards])[:BATCH]
-    log(f"基准交易日 {days}，映射 {len(names)} 个板块，旧数据 {len(old_boards)} 个，本轮抓 {len(batch)} 个")
-
-    # 低并发 + 每请求小间隔，避免触发东财限流；全局软超时兜底
-    deadline = time.monotonic() + 6 * 60
-    results: dict[str, list[dict]] = {}
-    ex = ThreadPoolExecutor(max_workers=3)
-    futs = {ex.submit(fetch_one, all_codes[n]["code"]): n for n in batch}
+    # 旧 5 日版数据迁移：避免已抓过的板块重头再抓，也保住云端升级当天就有部分 10 日窗口
     try:
-        done = 0
-        for f in as_completed(futs, timeout=7 * 60):
-            name = futs[f]
-            done += 1
-            try:
-                rows = f.result()
-            except Exception:
-                rows = None
-            if rows:
-                results[name] = rows
-            if done % 30 == 0:
-                log(f"  进度 {done}/{len(batch)}，成功 {len(results)}")
-            if time.monotonic() > deadline:
-                log("到达 6 分钟软超时，用已抓到的数据合并出文件")
-                break
-    except Exception as exc:
-        log(f"等待抓取超时：{type(exc).__name__}")
-    finally:
-        ex.shutdown(wait=False, cancel_futures=True)
-    log(f"抓取完成：成功 {len(results)} / {len(batch)} 个板块")
+        old = json.loads(OUT.read_text(encoding="utf-8"))
+        old_days = old.get("days") or []
+        for name, b in (old.get("boards") or {}).items():
+            code = b.get("code")
+            if not code or code not in known:
+                continue
+            entry = hist.setdefault(code, {"name": name, "type": b.get("type") or "concept", "series": {}})
+            for i, d in enumerate(old_days):
+                vals = [b.get(k) or [] for k in ("net", "big", "super", "chg")]
+                if all(i < len(v) for v in vals):
+                    quad = [float(v[i]) for v in vals]
+                    # 历史库优先；旧文件里四项全 0 视为「无数据」，不覆盖已有真值
+                    if any(quad) or d not in entry["series"]:
+                        entry["series"].setdefault(d, quad)
+    except Exception:
+        pass
+    return hist
 
-    # 旧板块先按新交易日窗口对齐（缺的日子补 0），再用本轮结果覆盖，永不丢已有数据
+
+def write_hist(hist: dict) -> None:
+    payload = {
+        "generatedAt": datetime.now(BEIJING).isoformat(timespec="seconds"),
+        "source": "东财板块 daykline 逐日真实值缓存（亿元）· 用于生成近 10 交易日窗口",
+        "boards": {
+            code: {"name": v["name"], "type": v["type"], "series": v["series"]}
+            for code, v in hist.items()
+        },
+    }
+    HIST.parent.mkdir(parents=True, exist_ok=True)
+    tmp = HIST.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    tmp.replace(HIST)
+
+
+def pick_batch(all_codes: dict, hist: dict, days: list[str], round_idx: int) -> list[tuple[str, str]]:
+    """优先补「缺得少」的板块（一次抓取即可让整段窗口变完整），其余按交易日轮换刷新。"""
+    by_code: dict[str, str] = {}
+    for name, info in sorted(all_codes.items()):
+        if info["code"] not in by_code or info.get("exact"):
+            by_code[info["code"]] = name
+    scored = []
+    for code, name in by_code.items():
+        series = hist.get(code, {}).get("series") or {}
+        miss = sum(1 for d in days if d not in series)
+        scored.append((miss, code, name))
+    need = [(m, c, n) for m, c, n in scored if m > 0]
+    need.sort(key=lambda x: (x[0], x[1]))  # 旧板块只缺 5 天，优先补齐
+    fresh = [(m, c, n) for m, c, n in scored if m == 0]
+    start = (int(days[-1][-2:]) * 37 + round_idx * 53) % max(len(fresh), 1)
+    rotated = fresh[start:] + fresh[:start]
+    return [(c, n) for _, c, n in (need + rotated)[:BATCH]]
+
+
+def emit(hist: dict, all_codes: dict, days: list[str]) -> dict:
+    """按 10 日窗口从历史库生成 sector_daily.json；每轮抓取后都调用，防超时丢结果。"""
     boards: dict[str, dict] = {}
-    for name, b in old_boards.items():
-        if name not in all_codes or not isinstance(b, dict):
-            continue
-        series = {}
-        for key in ("net", "big", "super", "chg"):
-            src = b.get(key) or []
-            by_day = {d: src[i] for i, d in enumerate(old_days) if i < len(src)}
-            series[key] = [by_day.get(d, 0.0) for d in days]
-        boards[name] = {"code": all_codes[name]["code"], "type": all_codes[name]["type"], **series}
-
-    # 按基准 5 个交易日对齐本轮结果
-    for name, rows in results.items():
-        by_date = {r["date"]: r for r in rows}
-        aligned = [by_date.get(d) for d in days]
+    type_by_code = {v["code"]: v.get("type", "concept") for v in all_codes.values()}
+    for code, entry in hist.items():
+        series = entry["series"]
+        aligned = [series.get(d) for d in days]
         if not any(aligned):
             continue
-        boards[name] = {
-            "code": all_codes[name]["code"],
-            "type": all_codes[name]["type"],
-            "net": [x["net"] if x else 0.0 for x in aligned],
-            "big": [x["big"] if x else 0.0 for x in aligned],
-            "super": [x["super"] if x else 0.0 for x in aligned],
-            "chg": [x["chg"] if x else 0.0 for x in aligned],
+        boards[entry.get("name") or code] = {
+            "code": code,
+            "type": type_by_code.get(code, entry.get("type") or "concept"),
+            "net": [x[0] if x else 0.0 for x in aligned],
+            "big": [x[1] if x else 0.0 for x in aligned],
+            "super": [x[2] if x else 0.0 for x in aligned],
+            "chg": [x[3] if x else 0.0 for x in aligned],
         }
     if not boards:
-        log("没有任何可用逐日数据，保留原文件")
-        return 0
+        return {}
 
     # 代码去重：映射表里的模糊别名可能与精确名指向同一 BK 代码，
     # 不去重会让同一板块资金被重复计入每日汇总（如 碳中和/碳交易 → BK0966）。
@@ -210,11 +246,16 @@ def main() -> int:
         if len(group) > 1:
             exact = [n for n, _ in group if all_codes.get(n, {}).get("exact")]
             keep = exact[0] if exact else group[0][0]
-            log(f"  代码 {code} 对应多个名称 {[n for n, _ in group]}，保留 {keep}")
         else:
             keep = group[0][0]
-        deduped[keep] = group[0][1] if keep == group[0][0] else next(v for n, v in group if n == keep)
+        deduped[keep] = next(v for n, v in group if n == keep)
     boards = deduped
+
+    coverage = [
+        sum(1 for b in boards.values()
+            if any(b[k][i] != 0.0 for k in ("net", "big", "super", "chg")))
+        for i in range(len(days))
+    ]
 
     def daily_summary(items: list[dict]) -> list[dict]:
         out = []
@@ -230,6 +271,8 @@ def main() -> int:
     con = [b for b in boards.values() if b["type"] == "concept"]
     market_industry, market_concept = daily_summary(ind), daily_summary(con)
     market = daily_summary(list(boards.values()))  # 兼容旧版 App，仅作板块情绪强度参考
+    full = len(boards)
+    complete = all(c >= full * 0.9 for c in coverage)
 
     data = {
         "generatedAt": datetime.now(BEIJING).isoformat(timespec="seconds"),
@@ -241,13 +284,79 @@ def main() -> int:
         "marketIndustry": market_industry,
         "marketConcept": market_concept,
         "boardCount": len(boards),
+        "coverage": coverage,
+        "complete": complete,
+        "historyBoards": len(hist),
     }
     OUT.parent.mkdir(parents=True, exist_ok=True)
     tmp = OUT.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     tmp.replace(OUT)
-    log(f"DONE: {OUT.name} size={OUT.stat().st_size} boards={len(boards)} "
-        f"market={[(d, m['net']) for d, m in zip(days, market)]}")
+    return data
+
+
+def main() -> int:
+    all_codes = json.loads(CODES.read_text(encoding="utf-8"))
+    days = base_days()
+    hist = load_hist(all_codes)
+    log(f"基准交易日 {days}，映射 {len(all_codes)} 个名称，历史库 {len(hist)} 个 BK 代码")
+
+    deadline = time.monotonic() + SOFT_LIMIT
+    total_ok = 0
+    data: dict = {}
+    for round_idx in range(ROUNDS):
+        batch = pick_batch(all_codes, hist, days, round_idx)
+        if not batch:
+            log("历史库已覆盖全部板块，本轮无需抓取")
+            break
+        log(f"第 {round_idx + 1}/{ROUNDS} 轮：待抓 {len(batch)} 个板块")
+        ex = ThreadPoolExecutor(max_workers=3)
+        futs = {ex.submit(fetch_one, code): (code, name) for code, name in batch}
+        got = 0
+        try:
+            done = 0
+            for f in as_completed(futs, timeout=SOFT_LIMIT):
+                code, name = futs[f]
+                done += 1
+                try:
+                    rows = f.result()
+                except Exception:
+                    rows = None
+                if valid_rows(rows):
+                    entry = hist.setdefault(
+                        code, {"name": name, "type": all_codes.get(name, {}).get("type", "concept"), "series": {}}
+                    )
+                    for r in rows:
+                        entry["series"][r["date"]] = [r["net"], r["big"], r["super"], r["chg"]]
+                    got += 1
+                if done % 30 == 0:
+                    log(f"  进度 {done}/{len(batch)}，有效入库 {got}")
+                if time.monotonic() > deadline:
+                    log("到达软超时，用已抓到的数据继续生成")
+                    break
+        except Exception as exc:
+            log(f"等待抓取超时：{type(exc).__name__}")
+        finally:
+            ex.shutdown(wait=False, cancel_futures=True)
+        total_ok += got
+        # 每轮都落盘（历史库 + 汇总文件），workflow 即使后续超时也不会丢进度
+        write_hist(hist)
+        data = emit(hist, all_codes, days)
+        log(f"第 {round_idx + 1} 轮完成：有效 {got}/{len(batch)}，历史库累计 {len(hist)} 个代码，"
+            f"覆盖 {data.get('coverage')}")
+        if time.monotonic() > deadline:
+            break
+        if round_idx + 1 < ROUNDS:
+            time.sleep(15)  # 轮间冷却，降低单 IP 触发限流的概率
+
+    if not data:
+        data = emit(hist, all_codes, days)
+    if not data:
+        log("没有任何可用逐日数据，保留原文件")
+        return 0
+    write_hist(hist)
+    log(f"DONE: {OUT.name} size={OUT.stat().st_size} boards={data['boardCount']} "
+        f"有效抓取 {total_ok} 次 · 覆盖 {data['coverage']} · complete={data['complete']}")
     return 0
 
 
