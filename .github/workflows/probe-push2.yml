@@ -16,4 +16,4 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install -q requests akshare
-      - run: python scripts/probe_pz.py
+      - run: python scripts/probe_final.py
