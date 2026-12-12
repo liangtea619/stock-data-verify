@@ -1,8 +1,8 @@
 {
- "generatedAt": "2026-12-12T09:13:27+08:00",
+ "generatedAt": "2026-12-12T14:04:11+08:00",
  "tradeDate": "20261211",
- "pass": 23,
- "fail": 0,
+ "pass": 22,
+ "fail": 1,
  "total": 23,
  "checks": [
   {
@@ -121,8 +121,8 @@
   },
   {
    "name": "tradeDate: 数据集不含周末/非交易日",
-   "ok": true,
-   "detail": "核对 6 个数据集",
+   "ok": false,
+   "detail": "ztperf=20261212",
    "group": "internal"
   },
   {
