@@ -19,6 +19,8 @@ from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from trade_calendar import latest_trade_date
+
 import akshare as ak
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -165,8 +167,8 @@ def zt_rows(date: str) -> list[dict]:
 
 
 def build_zt_history() -> tuple[list[str], dict, dict]:
-    """回溯最近自然日，取有涨停池数据的最多 MAX_DAYS 个交易日。"""
-    today = datetime.now(BEIJING)
+    """从最近交易日回溯，取有涨停池数据的最多 MAX_DAYS 个交易日。"""
+    today = datetime.strptime(latest_trade_date(), "%Y%m%d").replace(tzinfo=BEIJING)
     zt: dict[str, list[dict]] = {}
     for back in range(0, 26):
         day = today - timedelta(days=back)
@@ -307,7 +309,7 @@ def merge_sectors(kind: str, periods_data: dict, prev: dict, trade_date: str):
 # ---------- 3. 组装 ----------
 
 def main() -> int:
-    trade_date = datetime.now(BEIJING).strftime("%Y%m%d")
+    trade_date = latest_trade_date()
     try:
         old = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else {}
     except Exception:  # noqa: BLE001

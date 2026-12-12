@@ -16,6 +16,8 @@ import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from trade_calendar import latest_trade_date
+
 import akshare as ak
 import pandas as pd
 
@@ -92,7 +94,7 @@ def fetch_seats(code: str, date: str, retries=2):
 
 
 def main():
-    trade_date = datetime.now(BEIJING).strftime("%Y%m%d")
+    trade_date = latest_trade_date()
     log(f"trade_date={trade_date}")
 
     lhb = ak.stock_lhb_detail_em(start_date=trade_date, end_date=trade_date)

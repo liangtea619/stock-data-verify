@@ -22,6 +22,8 @@ import time
 from datetime import datetime, timedelta
 from pathlib import Path
 
+from trade_calendar import recent_trade_dates
+
 try:
     import akshare as ak
 except ImportError:
@@ -49,22 +51,16 @@ def retry(fn, times: int = 3, wait: float = 2.0):
 
 
 def trade_dates(count: int) -> list[str]:
-    """从今天往前回退，找 count 个有涨停数据的交易日（含今日），由近及远。"""
-    found: list[str] = []
-    today = datetime.now()
-    for back in range(0, 15):
-        day = (today - timedelta(days=back)).strftime("%Y%m%d")
-        try:
-            df = ak.stock_zt_pool_em(date=day)
-            if df is not None and not df.empty:
-                found.append(day)
-                log(f"  交易日 {day}，涨停 {len(df)} 只")
-                if len(found) >= count:
-                    break
-        except Exception as exc:  # noqa: BLE001
-            log(f"  {day} 无数据：{type(exc).__name__}")
-        time.sleep(0.3)
-    return found
+    """最近 count 个交易日（含最近交易日），由近及远。
+
+    必须用交易日历判定交易日，不能靠「涨停池接口非空」反推 —— 东财涨停池在
+    周末/节假日会静默返回上一交易日数据，2026-12-12(周六) 就因此把 12-11 的
+    数据写成 tradeDate=20261212，污染了 App 的新鲜度基准与情绪快照日期对齐。
+    """
+    dates = recent_trade_dates(count)
+    for day in dates:
+        log(f"  交易日 {day}")
+    return dates
 
 
 def zt_codes(date: str) -> list[dict]:

@@ -6,6 +6,23 @@ on:
   schedule:
     - cron: '10 13 * * 1-5'   # UTC 13:10 = 北京 21:10（数据生成完成后）
   workflow_dispatch:
+  # 数据被手动 dispatch 重抓后，必须立刻重跑体检，否则云端 verify.json 还是旧批次，
+  # 会出现「云端 23/23 通过、本机体检却报非交易日」的自相矛盾（2026-12-12 踩过）。
+  # 用 workflow_run 监听所有会写 data/*.json 的 update workflow；并发组保证串行，
+  # verify 内部 diff 检查保证无变化不 commit，所以重复触发开销很小。
+  workflow_run:
+    workflows:
+      - "Update Stock Data"
+      - "Update Board Ranking"
+      - "Update History Stats"
+      - "Update Fund Flow & LHB"
+      - "Update LHB Seats (游资席位)"
+      - "Update Limit-Up Next-Day Performance"
+      - "Update Top Board Trend"
+      - "Update Shareholders"
+      - "Update Sector Daily Flow"
+    types: [completed]
+    branches: [master]
 
 permissions:
   contents: write

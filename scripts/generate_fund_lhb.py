@@ -9,6 +9,8 @@ import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from trade_calendar import latest_trade_date
+
 import akshare as ak
 import pandas as pd
 
@@ -144,7 +146,7 @@ def sector_flow(name, func):
 
 
 def main():
-    trade_date = datetime.now(BEIJING).strftime("%Y%m%d")
+    trade_date = latest_trade_date()
     log(f"trade_date={trade_date}")
 
     # 任一数据源失败（东财接口常被反爬/限流返回非 JSON）时不覆盖旧文件：
