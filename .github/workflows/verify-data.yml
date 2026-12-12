@@ -33,6 +33,11 @@ concurrency:
 
 jobs:
   verify:
+    # workflow_run 触发时：仅上游真正成功才重跑体检，避免上游被取消/失败时
+    # 连锁触发一堆 verify 互相抢占 stock-data 并发组（2026-12-12 出现十几次 cancelled）。
+    if: >-
+      github.event_name != 'workflow_run' ||
+      github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

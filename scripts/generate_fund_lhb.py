@@ -9,10 +9,29 @@ import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import requests
+
 from trade_calendar import latest_trade_date
 
 import akshare as ak
 import pandas as pd
+
+# 东财 push2 个股资金流榜在本项目 runner 出口上被稳定反爬：akshare 的
+# stock_fund_flow_individual_rank_em 不带浏览器 headers 且要翻 56 页，必失败。
+# 实测：带 UA headers 的第 1 页 pz=100 稳定成功，第 2 页起被限流。
+# App「资金流入 Top」只展示前 30 只，故只取第 1 页 Top100 即可，彻底绕开翻页限流。
+_PUSH2_HOST = "https://push2.eastmoney.com"
+_PUSH2_UA = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+)
+_PUSH2_HEADERS = {"User-Agent": _PUSH2_UA, "Referer": "https://data.eastmoney.com/"}
+_PUSH2_UT = "b2884a393a59ad64002292a3e90d46a5"
+# 与 akshare stock_fund_flow_individual_rank_em 相同的股票池过滤串
+_PUSH2_FS = (
+    "m:0+t:6+f:!2,m:0+t:13+f:!2,m:0+t:80+f:!2,"
+    "m:1+t:2+f:!2,m:1+t:23+f:!2,m:0+t:7+f:!2,m:1+t:3+f:!2"
+)
 
 OUT = Path(__file__).resolve().parent.parent / "data" / "flow.json"
 BEIJING = timezone(timedelta(hours=8))
@@ -73,36 +92,72 @@ def fetch(name, func, retries=3):
             time.sleep(8)
 
 
+def _push2_top(name, fid, fields):
+    """直连 push2 clist 取第 1 页 Top100 原始 diff（带 headers，单页不翻页）。
+
+    重试 4 次，间隔递增；失败抛异常由 main 的 ABORT 逻辑兜底（保留旧文件）。
+    """
+    url = (
+        f"{_PUSH2_HOST}/api/qt/clist/get?fid={fid}&po=1&pz=100&pn=1&np=1"
+        f"&fltt=2&invt=2&ut={_PUSH2_UT}&fs={_PUSH2_FS}&fields={fields}"
+    )
+    last = None
+    for attempt in range(4):
+        t0 = time.time()
+        try:
+            r = requests.get(url, headers=_PUSH2_HEADERS, timeout=20)
+            j = r.json()
+            diff = (j.get("data") or {}).get("diff") or []
+            if j.get("rc") != 0 or not diff:
+                raise RuntimeError(f"rc={j.get('rc')} diff={len(diff)}")
+            log(f"{name}: rows={len(diff)} elapsed={time.time()-t0:.1f}s")
+            return diff
+        except Exception as e:
+            last = e
+            log(f"{name}: attempt {attempt+1} FAIL {type(e).__name__}: {str(e)[:120]}")
+            if attempt < 3:
+                time.sleep(6 + attempt * 4)
+    raise last
+
+
 def today_flow():
-    df = fetch("fund_rank_today", lambda: ak.stock_fund_flow_individual_rank_em(indicator="今日"))
+    # 字段映射来自 akshare.stock_fund_flow_individual_rank_em(indicator="今日")
+    diff = _push2_top(
+        "fund_rank_today", "f62",
+        "f12,f14,f2,f3,f62,f184,f66,f69,f72,f75,f78,f81,f84,f87",
+    )
     result = {}
-    for r in df.to_dict("records"):
-        code = str(r.get("代码", "")).strip()
+    for r in diff:
+        code = str(r.get("f12", "")).strip()
         if not code:
             continue
         result[code] = {
-            "net": num(r.get("今日主力净流入-净额")),
-            "pct": pct(r.get("今日主力净流入-净占比")),
-            "super": num(r.get("今日超大单净流入-净额")),
-            "big": num(r.get("今日大单净流入-净额")),
-            "mid": num(r.get("今日中单净流入-净额")),
-            "small": num(r.get("今日小单净流入-净额")),
-            "chg": pct(r.get("今日涨跌幅")),
+            "net": num(r.get("f62")),       # 今日主力净流入-净额（元→亿）
+            "pct": pct(r.get("f184")),      # 今日主力净流入-净占比
+            "super": num(r.get("f66")),     # 超大单净额
+            "big": num(r.get("f72")),       # 大单净额
+            "mid": num(r.get("f78")),       # 中单净额
+            "small": num(r.get("f84")),     # 小单净额
+            "chg": pct(r.get("f3")),        # 今日涨跌幅
         }
     return result
 
 
 def five_day_flow():
-    df = fetch("fund_rank_5day", lambda: ak.stock_fund_flow_individual_rank_em(indicator="5日"))
+    # 字段映射来自 akshare.stock_fund_flow_individual_rank_em(indicator="5日")
+    diff = _push2_top(
+        "fund_rank_5day", "f164",
+        "f12,f14,f2,f109,f164,f165",
+    )
     result = {}
-    for r in df.to_dict("records"):
-        code = str(r.get("代码", "")).strip()
+    for r in diff:
+        code = str(r.get("f12", "")).strip()
         if not code:
             continue
         result[code] = {
-            "net": num(r.get("5日主力净流入-净额")),
-            "pct": pct(r.get("5日主力净流入-净占比")),
-            "chg": pct(r.get("5日涨跌幅")),
+            "net": num(r.get("f164")),      # 5日主力净流入-净额
+            "pct": pct(r.get("f165")),      # 5日主力净流入-净占比
+            "chg": pct(r.get("f109")),      # 5日涨跌幅
         }
     return result
 
@@ -149,8 +204,10 @@ def main():
     trade_date = latest_trade_date()
     log(f"trade_date={trade_date}")
 
-    # 任一数据源失败（东财接口常被反爬/限流返回非 JSON）时不覆盖旧文件：
-    # 半份新数据比一份完整的旧数据更危险；正常退出让 workflow 不标红，由 App 侧「昨日数据」提示兜底。
+    # 任一数据源失败时不覆盖旧文件（半份新数据比完整旧数据更危险）。
+    # 关键：必须以非零退出码让 workflow 标红——此前 return 静默成功，导致
+    # workflow 显示 success 但数据停留在旧交易日，形成「假成功 + 静默滞后」，
+    # 只能靠 App 本机体检才发现（2026-12-12 踩过）。真实失败必须显性告警。
     try:
         today = today_flow()
         five = five_day_flow()
@@ -159,7 +216,7 @@ def main():
         concept = sector_flow("fund_concept", lambda: ak.stock_fund_flow_concept_ths(symbol="即时"))
     except Exception as e:
         log(f"ABORT: 数据源不完整（{type(e).__name__}: {str(e)[:120]}），保留现有 flow.json 不覆盖")
-        return
+        raise SystemExit(2)  # 非零退出 → workflow 标红，不再假装成功
 
     # 合并：只保留今日或5日有数据的股票
     stocks = {}
