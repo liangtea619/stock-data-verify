@@ -90,7 +90,12 @@ def main() -> int:
         chk(cons == 0, "sector_daily: 主力净额=大单+超大单", f"{cons} 处")
         for key, typ in (("marketIndustry", "industry"), ("marketConcept", "concept")):
             series = sd.get(key) or []
+            # 逐日资金页按行业/概念筛选时依赖这两个分类型汇总；缺失不能静默跳过
             if not series:
+                chk(False, f"sector_daily: {key} 存在", "字段缺失/为空（页面与体检都会失真）")
+                continue
+            if len(series) != len(days):
+                chk(False, f"sector_daily: {key} 天数对齐", f"{len(series)} vs {len(days)}")
                 continue
             err = 0
             for i in range(len(days)):
