@@ -189,8 +189,9 @@ def load_hist(all_codes: dict) -> dict:
                 vals = [b.get(k) or [] for k in ("net", "big", "super", "chg")]
                 if all(i < len(v) for v in vals):
                     quad = [float(v[i]) for v in vals]
-                    # 历史库优先；旧文件里四项全 0 视为「无数据」，不覆盖已有真值
-                    if any(quad) or d not in entry["series"]:
+                    # 旧文件里四项全 0 是「窗口占位」，绝不能写入历史库：
+                    # 占位 key 会让 pick_batch 误判「该日已抓过」而永久跳过，正是前 5 天补不齐的根因。
+                    if any(quad):
                         entry["series"].setdefault(d, quad)
     except Exception:
         pass
@@ -221,7 +222,8 @@ def pick_batch(all_codes: dict, hist: dict, days: list[str], round_idx: int) -> 
     scored = []
     for code, name in by_code.items():
         series = hist.get(code, {}).get("series") or {}
-        miss = sum(1 for d in days if d not in series)
+        # 值为空 / 全 0 占位都算「缺失」，否则迁移遗留的 0 占位会让补抓永远跳过该板块
+        miss = sum(1 for d in days if not any(series.get(d) or []))
         scored.append((miss, code, name))
     need = [(m, c, n) for m, c, n in scored if m > 0]
     need.sort(key=lambda x: (x[0], x[1]))  # 旧板块只缺 5 天，优先补齐
