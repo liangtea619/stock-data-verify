@@ -1,9 +1,9 @@
 {
- "generatedAt": "2026-12-12T08:57:10+08:00",
+ "generatedAt": "2026-12-12T09:04:45+08:00",
  "tradeDate": "20261211",
- "pass": 21,
+ "pass": 23,
  "fail": 0,
- "total": 21,
+ "total": 23,
  "checks": [
   {
    "name": "history: zt 覆盖全部交易日",
@@ -117,6 +117,18 @@
    "name": "flow: count 与个股数一致",
    "ok": true,
    "detail": "",
+   "group": "internal"
+  },
+  {
+   "name": "tradeDate: 数据集不含周末/非交易日",
+   "ok": true,
+   "detail": "核对 6 个数据集",
+   "group": "internal"
+  },
+  {
+   "name": "tradeDate: 各数据集未出现多版本混杂",
+   "ok": true,
+   "detail": "20261210 / 20261211",
    "group": "internal"
   },
   {

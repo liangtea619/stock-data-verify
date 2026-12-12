@@ -115,6 +115,26 @@ def main() -> int:
     if fl:
         chk(fl.get("count") == len(fl.get("stocks", {})), "flow: count 与个股数一致")
 
+    # ---- 交易日有效性：周末日期会污染 App 的新鲜度基准 ----
+    trade_dates = {
+        "boards": bo.get("tradeDate", ""), "sector_daily": sd.get("tradeDate", ""),
+        "ztperf": zp.get("tradeDate", ""), "flow": fl.get("tradeDate", ""),
+        "boardtrend": load("boardtrend").get("tradeDate", ""),
+        "lhbseats": load("lhbseats").get("tradeDate", ""),
+    }
+    valid_dates, bad_days = [], []
+    for name, raw in trade_dates.items():
+        if not (isinstance(raw, str) and len(raw) == 8 and raw.isdigit()):
+            continue
+        if datetime.strptime(raw, "%Y%m%d").weekday() >= 5:
+            bad_days.append(f"{name}={raw}")
+        else:
+            valid_dates.append(raw)
+    chk(not bad_days, "tradeDate: 数据集不含周末/非交易日",
+        ", ".join(bad_days) if bad_days else f"核对 {len(valid_dates)} 个数据集")
+    chk(len(set(valid_dates)) <= 2, "tradeDate: 各数据集未出现多版本混杂",
+        " / ".join(sorted(set(valid_dates))))
+
     # ---- 外部真值：最新交易日涨停只数 ----
     if h and h.get("days"):
         d = h["days"][-1]
@@ -146,8 +166,7 @@ def main() -> int:
 
     report = {
         "generatedAt": datetime.now(BJ).strftime("%Y-%m-%dT%H:%M:%S") + "+08:00",
-        "tradeDate": (bo.get("tradeDate") or sd.get("tradeDate")
-                      or (h.get("days") or [""])[-1] or ""),
+        "tradeDate": max(valid_dates) if valid_dates else (h.get("days") or [""])[-1],
         "pass": len(passed),
         "fail": len(failed),
         "total": len(checks),

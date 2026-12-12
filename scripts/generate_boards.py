@@ -17,7 +17,7 @@ import argparse
 import json
 import time
 from collections import defaultdict
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 try:
@@ -46,11 +46,25 @@ def retry(fn, times: int = 3, wait: float = 2.0):
     raise last
 
 
+BJ = timezone(timedelta(hours=8))
+
+
 def latest_trade_date() -> str:
-    """回退找最近有涨停数据的交易日（周末/节假日涨停池为空）。"""
-    today = datetime.now()
-    for back in range(0, 8):
-        day = (today - timedelta(days=back)).strftime("%Y%m%d")
+    """回退找最近有涨停数据的交易日。
+
+    坑：东财涨停池对周末/节假日会「静默返回上一交易日的数据」，不能用接口非空
+    反推传入日期就是交易日（2026-12-12 周六早上就把 12-11 的 57 只标成了 12-12，
+    进而让 App 的新鲜度基准错乱）。这里先按北京时间枚举工作日（收盘 15:30 前
+    不算当日）作为候选，再验证涨停池是否有数据，绝不会把周末写成 tradeDate。
+    """
+    now = datetime.now(BJ)
+    cur = now if (now.hour * 60 + now.minute) >= 15 * 60 + 30 else now - timedelta(days=1)
+    candidates = []
+    for _ in range(8):
+        if cur.weekday() < 5:
+            candidates.append(cur.strftime("%Y%m%d"))
+        cur -= timedelta(days=1)
+    for day in candidates:
         try:
             df = ak.stock_zt_pool_em(date=day)
             if df is not None and not df.empty:
@@ -58,7 +72,7 @@ def latest_trade_date() -> str:
                 return day
         except Exception as exc:  # noqa: BLE001
             log(f"  {day} 无数据：{type(exc).__name__}")
-    raise RuntimeError("近 8 天未找到有效涨停数据")
+    raise RuntimeError("近 8 个工作日未找到有效涨停数据")
 
 
 def fetch_zt_stocks(date: str) -> list[dict]:
