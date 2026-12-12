@@ -48,6 +48,16 @@ def log(msg: str) -> None:
     print(f"[{datetime.now(BEIJING):%H:%M:%S}] {msg}", flush=True)
 
 
+_DIAG = [0]
+
+
+def diag(msg: str) -> None:
+    """只打印前若干条失败样本，便于在 Actions 日志里定位是「连不上」还是「校验拒绝」。"""
+    if _DIAG[0] < 8:
+        _DIAG[0] += 1
+        log("  DIAG " + msg)
+
+
 def r2(v):
     try:
         f = float(v) / YI
@@ -105,8 +115,9 @@ def fetch(code: str):
             rows = parse(raw)
             if rows:
                 return rows
-        except Exception:
-            pass
+            diag(f"urllib {code}: empty body {raw[:80]!r}")
+        except Exception as exc:
+            diag(f"urllib {code}: {type(exc).__name__} {str(exc)[:90]}")
         if attempt < 1:
             time.sleep(0.8)
     # urllib 在部分网络会被东财直接断连，curl 的 TLS 指纹通常可通
@@ -115,8 +126,10 @@ def fetch(code: str):
             ["curl", "-s", "--max-time", "12", url],
             capture_output=True, text=True, timeout=15,
         ).stdout
+        diag(f"curl {code}: raw={(raw[:120] if raw else 'EMPTY')!r}")
         return parse(raw)
-    except Exception:
+    except Exception as exc:
+        diag(f"curl {code}: {type(exc).__name__}")
         return None
 
 
@@ -329,6 +342,11 @@ def main() -> int:
                     for r in rows:
                         entry["series"][r["date"]] = [r["net"], r["big"], r["super"], r["chg"]]
                     got += 1
+                elif rows:
+                    worst = max(abs(r["net"] - r["big"] - r["super"]) for r in rows)
+                    diag(f"REJECT {code}: rows={len(rows)} {rows[0]['date']}..{rows[-1]['date']} maxCons={worst:.3f}")
+                else:
+                    diag(f"REJECT {code}: no rows")
                 if done % 30 == 0:
                     log(f"  进度 {done}/{len(batch)}，有效入库 {got}")
                 if time.monotonic() > deadline:
