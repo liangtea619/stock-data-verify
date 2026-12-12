@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-12T15:44:05+08:00",
+ "generatedAt": "2026-12-12T15:46:22+08:00",
  "tradeDate": "20261211",
  "pass": 23,
  "fail": 0,
@@ -128,7 +128,7 @@
   {
    "name": "tradeDate: 各数据集未出现多版本混杂",
    "ok": true,
-   "detail": "20261210 / 20261211",
+   "detail": "20261211",
    "group": "internal"
   },
   {
