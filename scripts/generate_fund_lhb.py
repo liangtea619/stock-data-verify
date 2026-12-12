@@ -5,6 +5,7 @@
 """
 import json
 import os
+import random
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -20,7 +21,13 @@ import pandas as pd
 # stock_fund_flow_individual_rank_em 不带浏览器 headers 且要翻 56 页，必失败。
 # 实测：带 UA headers 的第 1 页 pz=100 稳定成功，第 2 页起被限流。
 # App「资金流入 Top」只展示前 30 只，故只取第 1 页 Top100 即可，彻底绕开翻页限流。
-_PUSH2_HOST = "https://push2.eastmoney.com"
+# 东财 push2 有多个等价接入域名，限流按域名+IP 计。轮换可分散配额。
+_PUSH2_HOSTS = [
+    "https://push2.eastmoney.com",
+    "https://82.push2.eastmoney.com",
+    "https://48.push2.eastmoney.com",
+    "https://29.push2.eastmoney.com",
+]
 _PUSH2_UA = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
@@ -95,28 +102,38 @@ def fetch(name, func, retries=3):
 def _push2_top(name, fid, fields):
     """直连 push2 clist 取第 1 页 Top100 原始 diff（带 headers，单页不翻页）。
 
-    重试 4 次，间隔递增；失败抛异常由 main 的 ABORT 逻辑兜底（保留旧文件）。
+    多域名轮换 + 递增退避，分散东财按域名+IP 的限流配额。
+    全部失败抛异常，由 main 的 ABORT 逻辑兜底（保留旧文件 + workflow 标红）。
     """
-    url = (
-        f"{_PUSH2_HOST}/api/qt/clist/get?fid={fid}&po=1&pz=100&pn=1&np=1"
+    path = (
+        f"/api/qt/clist/get?fid={fid}&po=1&pz=100&pn=1&np=1"
         f"&fltt=2&invt=2&ut={_PUSH2_UT}&fs={_PUSH2_FS}&fields={fields}"
     )
+    hosts = _PUSH2_HOSTS[:]
+    random.shuffle(hosts)
     last = None
-    for attempt in range(4):
+    for attempt in range(8):
+        host = hosts[attempt % len(hosts)]
+        headers = dict(_PUSH2_HEADERS)
+        headers["User-Agent"] = random.choice([
+            _PUSH2_UA,
+            _PUSH2_UA.replace("Chrome/124.0.0.0", "Chrome/122.0.0.0"),
+            _PUSH2_UA.replace("Chrome/124.0.0.0", "Chrome/120.0.0.0"),
+        ])
         t0 = time.time()
         try:
-            r = requests.get(url, headers=_PUSH2_HEADERS, timeout=20)
+            r = requests.get(host + path, headers=headers, timeout=20)
             j = r.json()
             diff = (j.get("data") or {}).get("diff") or []
             if j.get("rc") != 0 or not diff:
                 raise RuntimeError(f"rc={j.get('rc')} diff={len(diff)}")
-            log(f"{name}: rows={len(diff)} elapsed={time.time()-t0:.1f}s")
+            log(f"{name}: rows={len(diff)} via={host} elapsed={time.time()-t0:.1f}s")
             return diff
         except Exception as e:
             last = e
-            log(f"{name}: attempt {attempt+1} FAIL {type(e).__name__}: {str(e)[:120]}")
-            if attempt < 3:
-                time.sleep(6 + attempt * 4)
+            log(f"{name}: attempt {attempt+1} {host} FAIL {type(e).__name__}: {str(e)[:80]}")
+            if attempt < 7:
+                time.sleep(8 + attempt * 3)
     raise last
 
 
