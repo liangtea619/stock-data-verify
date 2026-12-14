@@ -109,6 +109,9 @@ jobs:
           from pathlib import Path
           index = json.loads(Path('data/index.json').read_text(encoding='utf-8'))
           assert index['count'] >= 4000, f"too few stocks: {index['count']}"
+          first = index['stocks'][0]
+          for key in ('volume', 'amount', 'turnover', 'open', 'high', 'low', 'prevClose', 'volumeRatio'):
+            assert key in first, f"missing quote field: {key}"
           files = list(Path('data').glob('*.json'))
           assert len(files) >= 400, f"too few data files: {len(files)}"
           print(f"OK: index count={index['count']}, ready={index.get('readyCount')}, files={len(files)}")
