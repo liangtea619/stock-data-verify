@@ -115,6 +115,58 @@ def fetch_stock_list() -> list[dict]:
     return rows
 
 
+def enrich_quote_tencent(stocks: list[dict]) -> None:
+    """用腾讯快照批量接口就地补齐行情字段（成交量/成交额/换手/量比/振幅/开高低/昨收）。
+
+    akshare 腾讯 spot 不含这些字段，而同花顺式详情页与个股条件监控都依赖它们。
+    腾讯 qt.gtimg.cn 一次批量 500 个代码、0.2s，全量 5000+ 只约 10 批完成。
+    失败时保留原字段（值为 0），不影响 index.json 生成与 App 兼容。
+    """
+    import urllib.request
+
+    def to_symbol(code: str) -> str:
+        return ("sh" if code.startswith(("6", "9")) else "sz") + code
+
+    enriched = 0
+    try:
+        for start in range(0, len(stocks), 450):
+            batch = stocks[start:start + 450]
+            symbols = ",".join(to_symbol(s["code"]) for s in batch)
+            req = urllib.request.Request(
+                f"https://qt.gtimg.cn/q={symbols}",
+                headers={"User-Agent": "Mozilla/5.0"},
+            )
+            text = urllib.request.urlopen(req, timeout=25).read().decode("gbk", "ignore")
+            quote_by_code: dict[str, list[str]] = {}
+            for seg in text.split(";"):
+                if '="' not in seg:
+                    continue
+                p = seg.split('="', 1)[1].split('"')[0].split("~")
+                if len(p) >= 50 and p[2]:
+                    quote_by_code[p[2]] = p
+            for s in batch:
+                p = quote_by_code.get(s["code"])
+                if not p:
+                    continue
+                s.update({
+                    "changeAmount": to_num(p[31]) or 0.0,
+                    "open": to_num(p[5]) or 0.0,
+                    "prevClose": to_num(p[4]) or 0.0,
+                    "high": to_num(p[33]) or 0.0,
+                    "low": to_num(p[34]) or 0.0,
+                    "volume": to_num(p[36]) or 0.0,
+                    "amount": to_num(p[37]) or 0.0,
+                    "turnover": to_num(p[38]) or 0.0,
+                    "amplitude": to_num(p[43]) or 0.0,
+                    "floatCap": to_num(p[44]) or 0.0,
+                    "volumeRatio": to_num(p[49]) or 0.0,
+                })
+                enriched += 1
+        log(f"  腾讯快照补齐行情字段 {enriched}/{len(stocks)} 只")
+    except Exception as exc:  # noqa: BLE001 - 补字段失败不影响主流程
+        log(f"  腾讯快照补字段失败（{type(exc).__name__}），保留 spot 基础字段")
+
+
 def fetch_limit_up_codes() -> list[str]:
     """取最近交易日涨停股代码，用于强制刷新（涨停优先）。失败返回空列表不影响主流程。"""
     from datetime import timedelta
@@ -269,6 +321,9 @@ def main() -> int:
             return 0
         log(f"列表更新失败且无历史数据：{exc}")
         return 1
+
+    # 补齐同花顺式详情页与条件监控所需行情字段
+    enrich_quote_tencent(stocks)
 
     # 标记已有详情的股票（App 可据此判断能否进详情页）
     # 同时带上已算好的技术信号：未轮到的分片保留旧详情里的信号，不丢数据
