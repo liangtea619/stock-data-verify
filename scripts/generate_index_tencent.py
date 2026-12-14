@@ -127,7 +127,10 @@ def main() -> int:
 
     rows.sort(key=lambda r: r["code"])
     payload = {
-        "generatedAt": datetime.now().isoformat(timespec="seconds"),
+        # 带 +08:00 后缀：本机（北京时间）生成时必须显式声明时区，否则 App 会把
+        # 无后缀时间当 UTC 解析，显示成次日凌晨并误判「数据较旧」。云端 UTC runner
+        # 走 generate_data.py，其无后缀值按约定即 UTC，无需改动。
+        "generatedAt": datetime.now().astimezone().isoformat(timespec="seconds"),
         "source": "腾讯快照（qt.gtimg.cn）",
         "market": "A股",
         "count": len(rows),
