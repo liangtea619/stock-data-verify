@@ -1,13 +1,13 @@
 {
-  "versionCode": 7,
-  "versionName": "1.6",
-  "apkUrl": "https://cdn.jsdmirror.com/gh/liangtea619/stock-data-verify@master/apk/stock-analyzer-v1.6.apk",
+  "versionCode": 8,
+  "versionName": "1.7",
+  "apkUrl": "https://cdn.jsdmirror.com/gh/liangtea619/stock-data-verify@master/apk/stock-analyzer-v1.7.apk",
   "apkUrls": [
-    "https://cdn.jsdmirror.com/gh/liangtea619/stock-data-verify@master/apk/stock-analyzer-v1.6.apk",
-    "https://fastly.jsdelivr.net/gh/liangtea619/stock-data-verify@master/apk/stock-analyzer-v1.6.apk",
-    "https://cdn.jsdelivr.net/gh/liangtea619/stock-data-verify@master/apk/stock-analyzer-v1.6.apk",
-    "https://github.com/liangtea619/stock-data-verify/releases/download/v1.6/stock-analyzer-v1.6.apk"
+    "https://cdn.jsdmirror.com/gh/liangtea619/stock-data-verify@master/apk/stock-analyzer-v1.7.apk",
+    "https://fastly.jsdelivr.net/gh/liangtea619/stock-data-verify@master/apk/stock-analyzer-v1.7.apk",
+    "https://cdn.jsdelivr.net/gh/liangtea619/stock-data-verify@master/apk/stock-analyzer-v1.7.apk",
+    "https://github.com/liangtea619/stock-data-verify/releases/download/v1.7/stock-analyzer-v1.7.apk"
   ],
-  "notes": "1. 设置页新增「清理旧安装包」按钮，可一键清理更新缓存\n2. 保留原有数据导出功能",
-  "publishedAt": "2026-12-15 20:26"
+  "notes": "1. App 内更新下载的新版安装包会同时保存到手机「下载/StockAnalyzer」目录\n2. 清理旧安装包按钮会一并清理该目录中的安装包",
+  "publishedAt": "2026-12-15 20:40"
 }
