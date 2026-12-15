@@ -1,6 +1,6 @@
 {
-  "versionCode": 5,
-  "versionName": "1.4-test",
+  "versionCode": 4,
+  "versionName": "1.3",
   "apkUrl": "https://cdn.jsdmirror.com/gh/liangtea619/stock-data-verify@master/apk/stock-analyzer-v1.3.apk",
   "apkUrls": [
     "https://cdn.jsdmirror.com/gh/liangtea619/stock-data-verify@master/apk/stock-analyzer-v1.3.apk",
@@ -8,6 +8,6 @@
     "https://cdn.jsdelivr.net/gh/liangtea619/stock-data-verify@master/apk/stock-analyzer-v1.3.apk",
     "https://github.com/liangtea619/stock-data-verify/releases/download/v1.3/stock-analyzer-v1.3.apk"
   ],
-  "notes": "1. 启动密码锁，密码每日自动更新\n2. 自动检查更新，一键下载安装\n3. 监控页优化",
-  "publishedAt": "2026-12-15 19:38"
+  "notes": "1. 启动密码锁：密码为北京时间当日日期（yyyyMMdd）每位 +1 取个位，每日自动更新\n2. App 内自动检查更新：发现新版本可一键下载安装\n3. 监控页删除二次确认、修复添加按钮遮挡\n4. 个股行情查看时实时抓取",
+  "publishedAt": "2026-12-15 19:40"
 }
