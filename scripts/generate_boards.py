@@ -126,9 +126,10 @@ def fetch_zt_stocks(date: str) -> list[dict]:
 
 
 def _seal_time(value) -> str:
-    """把 092500 转成 09:25:00；异常值原样返回。"""
+    """把 092500 / 94554 转成 09:25:00 / 09:45:54；已是 HH:MM:SS 原样返回。"""
     s = str(value).strip()
-    if len(s) == 6 and s.isdigit():
+    if s.isdigit():
+        s = s.zfill(6)
         return f"{s[:2]}:{s[2:4]}:{s[4:]}"
     return s
 
