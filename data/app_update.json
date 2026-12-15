@@ -1,14 +1,14 @@
 {
-  "versionCode": 12,
-  "versionName": "2.1",
-  "apkUrl": "https://cdn.jsdmirror.com/gh/liangtea619/stock-data-verify@c1f8e30ebc4f9123bef03a7a0431437ae76f0b85/apk/stock-analyzer-v2.1.apk",
+  "versionCode": 13,
+  "versionName": "2.2",
+  "apkUrl": "https://cdn.jsdmirror.com/gh/liangtea619/stock-data-verify@aa3e69e2cee0b9573574acac564cb08584131bd8/apk/stock-analyzer-v2.2.apk",
   "apkUrls": [
-    "https://cdn.jsdmirror.com/gh/liangtea619/stock-data-verify@c1f8e30ebc4f9123bef03a7a0431437ae76f0b85/apk/stock-analyzer-v2.1.apk",
-    "https://fastly.jsdelivr.net/gh/liangtea619/stock-data-verify@c1f8e30ebc4f9123bef03a7a0431437ae76f0b85/apk/stock-analyzer-v2.1.apk",
-    "https://cdn.jsdelivr.net/gh/liangtea619/stock-data-verify@c1f8e30ebc4f9123bef03a7a0431437ae76f0b85/apk/stock-analyzer-v2.1.apk",
-    "https://cdn.jsdmirror.com/gh/liangtea619/stock-data-verify@master/apk/stock-analyzer-v2.1.apk",
-    "https://github.com/liangtea619/stock-data-verify/releases/download/v2.1/stock-analyzer-v2.1.apk"
+    "https://cdn.jsdmirror.com/gh/liangtea619/stock-data-verify@aa3e69e2cee0b9573574acac564cb08584131bd8/apk/stock-analyzer-v2.2.apk",
+    "https://fastly.jsdelivr.net/gh/liangtea619/stock-data-verify@aa3e69e2cee0b9573574acac564cb08584131bd8/apk/stock-analyzer-v2.2.apk",
+    "https://cdn.jsdelivr.net/gh/liangtea619/stock-data-verify@aa3e69e2cee0b9573574acac564cb08584131bd8/apk/stock-analyzer-v2.2.apk",
+    "https://cdn.jsdmirror.com/gh/liangtea619/stock-data-verify@master/apk/stock-analyzer-v2.2.apk",
+    "https://github.com/liangtea619/stock-data-verify/releases/download/v2.2/stock-analyzer-v2.2.apk"
   ],
-  "notes": "1. 访问密码改为自定义固定 6 位数字（首次设置、设置页可修改），只在息屏或退到后台时重新验证，前台切换不重复输入\n2. 复盘界面各板块新增当日资金流入/流出展示（同花顺口径，净额=流入-流出），资金榜按净额绝对值排序",
-  "publishedAt": "2026-12-15 22:23"
+  "notes": "1. 个股详情页重做为同花顺式布局：大字报价 + 三列行情网格，新增五档盘口页（委比/委差、买卖五档价量条），Tab 改为 分时/五档/日K/周K/月K/财务/笔记\n2. 新增定时回顾个股提醒：到点推送本地通知（附当时最新行情快照 + 你写的回顾要点），点击通知直达该股详情页；支持每天/仅工作日、设置页统一管理",
+  "publishedAt": "2026-12-15 23:05"
 }
