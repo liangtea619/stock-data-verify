@@ -1,7 +1,7 @@
 {
-  "versionCode": 2,
-  "versionName": "1.1",
+  "versionCode": 3,
+  "versionName": "1.2-test",
   "apkUrl": "https://github.com/liangtea619/stock-data-verify/releases/download/v1.1/stock-analyzer-v1.1.apk",
   "notes": "1. 新增启动密码锁，密码每日自动更新\n2. 新增 App 内自动检查更新，可一键下载安装\n3. 监控页删除二次确认、界面优化",
-  "publishedAt": "2026-12-15 19:27"
+  "publishedAt": "2026-12-15 19:30"
 }
