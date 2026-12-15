@@ -1,13 +1,14 @@
 {
-  "versionCode": 11,
-  "versionName": "2.0",
-  "apkUrl": "https://cdn.jsdmirror.com/gh/liangtea619/stock-data-verify@master/apk/stock-analyzer-v2.0.apk",
+  "versionCode": 12,
+  "versionName": "2.1",
+  "apkUrl": "https://cdn.jsdmirror.com/gh/liangtea619/stock-data-verify@c1f8e30ebc4f9123bef03a7a0431437ae76f0b85/apk/stock-analyzer-v2.1.apk",
   "apkUrls": [
-    "https://cdn.jsdmirror.com/gh/liangtea619/stock-data-verify@master/apk/stock-analyzer-v2.0.apk",
-    "https://fastly.jsdelivr.net/gh/liangtea619/stock-data-verify@master/apk/stock-analyzer-v2.0.apk",
-    "https://cdn.jsdelivr.net/gh/liangtea619/stock-data-verify@master/apk/stock-analyzer-v2.0.apk",
-    "https://github.com/liangtea619/stock-data-verify/releases/download/v2.0/stock-analyzer-v2.0.apk"
+    "https://cdn.jsdmirror.com/gh/liangtea619/stock-data-verify@c1f8e30ebc4f9123bef03a7a0431437ae76f0b85/apk/stock-analyzer-v2.1.apk",
+    "https://fastly.jsdelivr.net/gh/liangtea619/stock-data-verify@c1f8e30ebc4f9123bef03a7a0431437ae76f0b85/apk/stock-analyzer-v2.1.apk",
+    "https://cdn.jsdelivr.net/gh/liangtea619/stock-data-verify@c1f8e30ebc4f9123bef03a7a0431437ae76f0b85/apk/stock-analyzer-v2.1.apk",
+    "https://cdn.jsdmirror.com/gh/liangtea619/stock-data-verify@master/apk/stock-analyzer-v2.1.apk",
+    "https://github.com/liangtea619/stock-data-verify/releases/download/v2.1/stock-analyzer-v2.1.apk"
   ],
-  "notes": "1. 概念板块改为按当日涨停数排序（数据取自同花顺涨停原因）\n2. 概念榜现在展示真实涨停个股明细，可点进查看\n3. 行业与概念主线统一按涨停梯队分析",
-  "publishedAt": "2026-12-15 21:10"
+  "notes": "1. 访问密码改为自定义固定 6 位数字（首次设置、设置页可修改），只在息屏或退到后台时重新验证，前台切换不重复输入\n2. 复盘界面各板块新增当日资金流入/流出展示（同花顺口径，净额=流入-流出），资金榜按净额绝对值排序",
+  "publishedAt": "2026-12-15 22:23"
 }
