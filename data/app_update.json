@@ -1,6 +1,6 @@
 {
-  "versionCode": 9,
-  "versionName": "1.8-test",
+  "versionCode": 8,
+  "versionName": "1.7",
   "apkUrl": "https://cdn.jsdmirror.com/gh/liangtea619/stock-data-verify@master/apk/stock-analyzer-v1.7.apk",
   "apkUrls": [
     "https://cdn.jsdmirror.com/gh/liangtea619/stock-data-verify@master/apk/stock-analyzer-v1.7.apk",
@@ -8,6 +8,6 @@
     "https://cdn.jsdelivr.net/gh/liangtea619/stock-data-verify@master/apk/stock-analyzer-v1.7.apk",
     "https://github.com/liangtea619/stock-data-verify/releases/download/v1.7/stock-analyzer-v1.7.apk"
   ],
-  "notes": "test only",
-  "publishedAt": "2026-12-15 20:45"
+  "notes": "1. App 内更新下载的新版安装包会同时保存到手机「下载/StockAnalyzer」目录\n2. 清理旧安装包按钮会一并清理该目录中的安装包",
+  "publishedAt": "2026-12-15 20:40"
 }
