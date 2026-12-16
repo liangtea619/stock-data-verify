@@ -8,7 +8,7 @@ name: Update Stock Data
 # 脚本幂等：数据无变化时不提交，重复触发不会产生重复 commit。
 on:
   schedule:
-    - cron: '30 7 * * 1-5'   # 周一至周五 UTC 07:30 = 北京 15:30
+    - cron: '5 9 * * 1-5'    # 周一至周五 UTC 09:05 = 北京 17:05
     - cron: '0 12 * * 1-5'   # 周一至周五 UTC 12:00 = 北京 20:00
   workflow_dispatch:
 
