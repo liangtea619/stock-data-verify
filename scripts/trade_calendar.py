@@ -11,7 +11,7 @@
        进程内缓存，失败不抛异常。
     2. 降级：跳过周末的工作日（无法识别节假日，但至少不会写周末）。
 
-时间基准：北京时间。15:30 前视为「当日数据尚未生成」，向前取一个交易日。
+时间基准：北京时间。17:00 前视为「当日数据尚未生成」，向前取一个交易日。
 """
 from __future__ import annotations
 
@@ -21,8 +21,8 @@ from typing import Iterable
 BEIJING = timezone(timedelta(hours=8))
 
 # 收盘批次落地时刻（北京时间）。在此之前跑，只能拿到上一交易日的数据。
-PUBLISH_HOUR = 15
-PUBLISH_MINUTE = 30
+PUBLISH_HOUR = 17
+PUBLISH_MINUTE = 0
 
 _calendar_cache: frozenset[str] | None = None
 
@@ -68,7 +68,7 @@ def _effective_now(now: datetime | None) -> datetime:
 def latest_trade_date(now: datetime | None = None, *, after_publish: bool = True) -> str:
     """返回最近的交易日 YYYYMMDD（北京时间口径）。
 
-    after_publish=True 时，若当前时刻早于 15:30，先回退一天再找，
+    after_publish=True 时，若当前时刻早于 17:00，先回退一天再找，
     避免在收盘批次生成前把「今天」当交易日。
     """
     cur = _effective_now(now)
