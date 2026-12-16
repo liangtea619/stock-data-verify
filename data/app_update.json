@@ -10,5 +10,6 @@
     "https://github.com/liangtea619/stock-data-verify/releases/download/v2.2/stock-analyzer-v2.2.apk"
   ],
   "notes": "1. 个股详情页重做为同花顺式布局：大字报价 + 三列行情网格，新增五档盘口页（委比/委差、买卖五档价量条），Tab 改为 分时/五档/日K/周K/月K/财务/笔记\n2. 新增定时回顾个股提醒：到点推送本地通知（附当时最新行情快照 + 你写的回顾要点），点击通知直达该股详情页；支持每天/仅工作日、设置页统一管理",
-  "publishedAt": "2026-12-15 23:05"
+  "publishedAt": "2026-12-15 23:05",
+  "sha256": "4ba2a73dde35333b1ae2d0540fa57afaeb02a2aa425c80e9f2fc91a64b1ad502"
 }
