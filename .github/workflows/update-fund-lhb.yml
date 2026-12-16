@@ -1,10 +1,10 @@
 name: Update Fund Flow & LHB
 
-# 全市场资金流 + 龙虎榜：盘后 16:00 更新（资金流排名接口分页抓取约 4-5 分钟）。
+# 全市场资金流 + 龙虎榜：盘后 17:15 更新（资金流排名接口分页抓取约 4-5 分钟）。
 # 与 update-data / update-boards / update-holders 共用 stock-data 并发组，避免并发写 data/。
 on:
   schedule:
-    - cron: '0 8 * * 1-5'   # 北京时间 16:00
+    - cron: '15 9 * * 1-5'   # 北京时间 17:15
     - cron: '0 12 * * 1-5'  # 北京时间 20:00 二次补跑：东财接口高峰常限流，给一次重试机会
   workflow_dispatch:
 
