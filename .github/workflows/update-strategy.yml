@@ -1,0 +1,56 @@
+name: Update Strategy Picks
+
+# 每日盘后生成「策略选股清单」data/strategy.json（约 2-4 分钟，纯标准库 + curl）。
+# 大盘择时 / 仓位建议 / 周线零轴上方 MACD 金叉候选池，供 App 策略选股页拉取。
+# 时间统一在北京时间 17:00 之后。
+on:
+  schedule:
+    - cron: '40 9 * * 1-5'    # 周一至周五 UTC 09:40 = 北京 17:40
+    - cron: '30 12 * * 1-5'   # 周一至周五 UTC 12:30 = 北京 20:30
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: stock-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Generate strategy picks
+        run: python scripts/generate_strategy_picks.py --workers 10
+      - name: Validate strategy.json
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          d = json.loads(Path('data/strategy.json').read_text(encoding='utf-8'))
+          assert d['market']['tradeDate'], 'missing tradeDate'
+          assert d['stats']['scanned'] > 3000, 'universe too small'
+          assert 'picks' in d and 'strategy' in d, 'missing sections'
+          print(f"strategy: {d['market']['tradeDate']} scanned={d['stats']['scanned']} "
+                f"cross={d['stats']['crossCount']} pending={d['stats']['pendingCount']} "
+                f"pos={d['market']['positionLabel']}")
+          PY
+      - name: Commit and push if changed
+        run: |
+          git config user.name "stock-data-bot"
+          git config user.email "stock-data-bot@users.noreply.github.com"
+          git fetch origin master
+          git add data/strategy.json
+          if git diff --cached --quiet origin/master -- data/strategy.json; then
+            echo "No strategy changes."
+          else
+            git reset --soft origin/master
+            git commit -m "chore: update strategy picks $(date -u +%Y-%m-%dT%H:%M:%SZ)" -- data/strategy.json
+            git push origin HEAD:master
+            echo "Pushed strategy picks."
+          fi
