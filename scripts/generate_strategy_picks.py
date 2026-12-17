@@ -122,6 +122,7 @@ def load_universe():
 def check_one(item, last_trade_date):
     full, code, name = item
     u = f"https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param={full},week,,,60,qfq"
+    time.sleep(0.05)  # 请求节流：避免高并发打腾讯触发限流（GitHub 出口 IP 尤甚）
     d = curl_json(u, retries=3, timeout=15)
     if not d: return None
     node = (d.get("data") or {}).get(full, {})
@@ -147,7 +148,7 @@ def check_one(item, last_trade_date):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--limit", type=int, default=0)
-    ap.add_argument("--workers", type=int, default=8)
+    ap.add_argument("--workers", type=int, default=4)
     args = ap.parse_args()
     print("抓取沪深300指数日K...", flush=True)
     k = load_index()
