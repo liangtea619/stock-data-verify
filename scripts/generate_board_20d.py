@@ -184,13 +184,21 @@ def main() -> int:
             p = periods[-1]
         daily = sector_boards.get(name) or {}
         net = daily.get("net") or []
+        valid = daily.get("valid") or []
         net20 = [float(net[i]) if i < len(net) else 0.0 for i in range(len(days))]
+        mask = []
+        for i in range(len(days)):
+            if i < len(valid):
+                mask.append(bool(valid[i]))
+            else:
+                mask.append(i < len(net) and net20[i] != 0.0)
         return {
             "in": round(float((p or {}).get("inflow") or 0), 2),
             "out": round(float((p or {}).get("outflow") or 0), 2),
             "net": round(float((p or {}).get("net") or sum(net20)), 2),
             "chg": round(float((p or {}).get("chg") or 0), 2),
             "dailyNet": [round(v, 2) for v in net20],
+            "flowMask": mask,
             "code": daily.get("code") or "",
             "type": daily.get("type") or btype,
         }
@@ -250,7 +258,7 @@ def main() -> int:
                             reason_count[tag] = reason_count.get(tag, 0) + 1
         top_reasons = [k for k, _ in sorted(reason_count.items(), key=lambda x: -x[1])[:5]]
         flow = flow_of(name, btype)
-        flow_days = sum(1 for v in flow["dailyNet"] if v != 0.0)
+        flow_days = sum(1 for v in flow["flowMask"] if v)
         # 只保留有资金数据或有明显涨停/跌停聚集的板块，避免 2000+ 个仅出现 1 次的原因标签
         if flow_days == 0 and len(zt) < 3 and not dt:
             continue
