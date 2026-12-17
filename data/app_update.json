@@ -1,15 +1,15 @@
 {
-  "versionCode": 14,
-  "versionName": "2.3",
-  "apkUrl": "https://cdn.jsdmirror.com/gh/liangtea619/stock-data-verify@340d47289cee08ab400e91e153dacc62f1ca6291/apk/stock-analyzer-v2.3.apk",
+  "versionCode": 15,
+  "versionName": "2.4",
+  "apkUrl": "https://cdn.jsdmirror.com/gh/liangtea619/stock-data-verify@752b3de60d3312e0fa6c06a67348750f0aebe44c/apk/stock-analyzer-v2.4.apk",
   "apkUrls": [
-    "https://cdn.jsdmirror.com/gh/liangtea619/stock-data-verify@340d47289cee08ab400e91e153dacc62f1ca6291/apk/stock-analyzer-v2.3.apk",
-    "https://fastly.jsdelivr.net/gh/liangtea619/stock-data-verify@340d47289cee08ab400e91e153dacc62f1ca6291/apk/stock-analyzer-v2.3.apk",
-    "https://cdn.jsdelivr.net/gh/liangtea619/stock-data-verify@340d47289cee08ab400e91e153dacc62f1ca6291/apk/stock-analyzer-v2.3.apk",
-    "https://cdn.jsdmirror.com/gh/liangtea619/stock-data-verify@master/apk/stock-analyzer-v2.3.apk",
-    "https://github.com/liangtea619/stock-data-verify/releases/download/v2.3/stock-analyzer-v2.3.apk"
+    "https://cdn.jsdmirror.com/gh/liangtea619/stock-data-verify@752b3de60d3312e0fa6c06a67348750f0aebe44c/apk/stock-analyzer-v2.4.apk",
+    "https://fastly.jsdelivr.net/gh/liangtea619/stock-data-verify@752b3de60d3312e0fa6c06a67348750f0aebe44c/apk/stock-analyzer-v2.4.apk",
+    "https://cdn.jsdelivr.net/gh/liangtea619/stock-data-verify@752b3de60d3312e0fa6c06a67348750f0aebe44c/apk/stock-analyzer-v2.4.apk",
+    "https://cdn.jsdmirror.com/gh/liangtea619/stock-data-verify@master/apk/stock-analyzer-v2.4.apk",
+    "https://github.com/liangtea619/stock-data-verify/releases/download/v2.4/stock-analyzer-v2.4.apk"
   ],
-  "notes": "1. 新增「策略选股」页：先给大盘择时状态与建议仓位（满仓/半仓/空仓 + 波动率开关），再给周线 MACD 零轴上方金叉候选池（已确认/本周待确认/零轴多头）；不满足开仓条件时明确标注仅为观察池。顶部图标与设置页均可进入，每日盘后自动更新\n2. 策略回测页新增「仓位回撤」分段：254 组仓位管理×大盘波动率网格，改为逐日盯市口径，可查年化/回撤/卡玛/样本内外/成本敏感性\n3. 数据同步新增「策略选股清单」数据集，支持一键同步与云端手动触发；实战规则补充趋势分档仓位与 8% 回撤刹车",
-  "publishedAt": "2026-12-16 22:52",
-  "sha256": "f04fd3a3327747bd57de3656129d6d36a39303caccdc2fdd34815394f3bc4b2c"
+  "notes": "1. 修复设置页版本号显示旧版的问题（现按实际构建版本读取）\n2. 修复个股详情页日K复权控制行按钮挤压、遮挡问题\n3. 修复监控条件下拉出现空括号（如 MACD金叉（））的问题\n4. 修复持仓台账中股票名称与代码相同时重复显示的问题\n5. 保留 v2.3 的策略选股、策略回测与仓位回撤分析能力",
+  "publishedAt": "2026-12-17 22:43",
+  "sha256": "6a66915686d02ad76e0a7827454469784087226e5872b5fa8238384c444b0bc0"
 }
