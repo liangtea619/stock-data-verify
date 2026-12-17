@@ -45,6 +45,11 @@ UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
 URL = ("https://push2his.eastmoney.com/api/qt/stock/fflow/daykline/get"
        "?lmt=0&klt=101&fields1=f1,f2,f3,f7"
        "&fields2=f51,f52,f53,f54,f55,f56,f57,f58,f59,f60,f61,f62,f63,f64,f65&secid=90.{}")
+# 东财实时排行接口单次返回全部板块当日主力净额（概念 t:3 / 行业 t:2），
+# 一次请求即可补齐所有板块「当日」逐日资金，避免逐板块 daykline 被限流时当天全员缺数。
+CLIST_URL = ("https://push2.eastmoney.com/api/qt/clist/get"
+             "?pn=1&pz=6000&po=1&np=1&fltt=2&invt=2&fid=f62&fs=m:90+t:{}"
+             "&fields=f12,f14,f3,f62,f66,f72")
 
 
 def log(msg: str) -> None:
@@ -250,6 +255,8 @@ def emit(hist: dict, all_codes: dict, days: list[str]) -> dict:
             "big": [x[1] if x else 0.0 for x in aligned],
             "super": [x[2] if x else 0.0 for x in aligned],
             "chg": [x[3] if x else 0.0 for x in aligned],
+            # 明确标记哪些交易日有真实数据，避免把缺失占位的 0 当成「零流入」
+            "valid": [bool(x and any(x)) for x in aligned],
         }
     if not boards:
         return {}
@@ -313,11 +320,57 @@ def emit(hist: dict, all_codes: dict, days: list[str]) -> dict:
     return data
 
 
+def snapshot_today(hist: dict, all_codes: dict, days: list[str]) -> int:
+    """用东财 clist 排行一次性写入全部板块「最新交易日」的主力净额快照。"""
+    today = days[-1]
+    code_meta = {}
+    for name, info in all_codes.items():
+        c = info.get("code")
+        if c and (c not in code_meta or info.get("exact")):
+            code_meta[c] = (name, info.get("type") or "concept")
+    added = 0
+    for t in (3, 2):
+        try:
+            req = urllib.request.Request(CLIST_URL.format(t), headers=UA)
+            raw = urllib.request.urlopen(req, timeout=12).read().decode("utf-8", "replace")
+            diff = ((json.loads(raw).get("data") or {}).get("diff")) or []
+        except Exception as exc:  # noqa: BLE001
+            log(f"  快照 t:{t} 失败：{type(exc).__name__}")
+            continue
+        for item in diff:
+            code = str(item.get("f12") or "")
+            if not code.startswith("BK"):
+                continue
+            try:
+                net = round(float(item.get("f62") or 0) / YI, 2)
+                super_net = round(float(item.get("f66") or 0) / YI, 2)
+                big = round(float(item.get("f72") or 0) / YI, 2)
+                chg = round(float(item.get("f3") or 0), 2)
+            except (TypeError, ValueError):
+                continue
+            if abs(net - big - super_net) > 0.1:
+                continue
+            name, btype = code_meta.get(code, (str(item.get("f14") or code), "concept" if t == 3 else "industry"))
+            entry = hist.setdefault(code, {"name": name, "type": btype, "series": {}})
+            if today not in entry["series"]:
+                entry["series"][today] = [net, big, super_net, chg]
+                added += 1
+        time.sleep(0.4)
+    log(f"当日快照（{today}）新增/补齐 {added} 个板块")
+    return added
+
+
 def main() -> int:
     all_codes = json.loads(CODES.read_text(encoding="utf-8"))
     days = base_days()
     hist = load_hist(all_codes)
     log(f"基准交易日 {days}，映射 {len(all_codes)} 个名称，历史库 {len(hist)} 个 BK 代码")
+    try:
+        snapshot_today(hist, all_codes, days)
+        write_hist(hist)
+        emit(hist, all_codes, days)
+    except Exception as exc:  # noqa: BLE001
+        log(f"当日快照异常（忽略，继续逐板块抓取）：{type(exc).__name__}")
 
     deadline = time.monotonic() + SOFT_LIMIT
     total_ok = 0
