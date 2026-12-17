@@ -40,6 +40,7 @@ DAYS = 20
 BATCH = int(os.environ.get("SECTOR_BATCH", "60"))
 ROUNDS = int(os.environ.get("SECTOR_ROUNDS", "1"))
 SOFT_LIMIT = int(os.environ.get("SECTOR_SOFT_LIMIT", "300"))
+WORKERS = int(os.environ.get("SECTOR_WORKERS", "3"))  # 限流严重时设 1，成功率更高
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
 URL = ("https://push2his.eastmoney.com/api/qt/stock/fflow/daykline/get"
        "?lmt=0&klt=101&fields1=f1,f2,f3,f7"
@@ -327,7 +328,7 @@ def main() -> int:
             log("历史库已覆盖全部板块，本轮无需抓取")
             break
         log(f"第 {round_idx + 1}/{ROUNDS} 轮：待抓 {len(batch)} 个板块")
-        ex = ThreadPoolExecutor(max_workers=3)
+        ex = ThreadPoolExecutor(max_workers=WORKERS)
         futs = {ex.submit(fetch_one, code): (code, name) for code, name in batch}
         got = 0
         try:
