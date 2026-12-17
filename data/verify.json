@@ -1,8 +1,8 @@
 {
- "generatedAt": "2026-12-17T23:07:34+08:00",
+ "generatedAt": "2026-12-17T23:42:18+08:00",
  "tradeDate": "20261217",
- "pass": 22,
- "fail": 1,
+ "pass": 23,
+ "fail": 0,
  "total": 23,
  "checks": [
   {
@@ -139,13 +139,13 @@
   },
   {
    "name": "东财真值: boards.limitUpCount 一致",
-   "ok": false,
-   "detail": "32 vs 48",
+   "ok": true,
+   "detail": "48 vs 48",
    "group": "truth"
   }
  ],
  "truth": {
-  "ok": false,
+  "ok": true,
   "skipped": false,
   "detail": "20261217 涨停 48 只，本仓逐代码核对"
  },
