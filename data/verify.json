@@ -1,8 +1,8 @@
 {
- "generatedAt": "2026-12-17T05:39:23+08:00",
- "tradeDate": "20261216",
- "pass": 23,
- "fail": 0,
+ "generatedAt": "2026-12-17T23:02:20+08:00",
+ "tradeDate": "20261217",
+ "pass": 22,
+ "fail": 1,
  "total": 23,
  "checks": [
   {
@@ -26,7 +26,7 @@
   {
    "name": "history: stockStats 代码集合与明细一致",
    "ok": true,
-   "detail": "383 vs 383",
+   "detail": "907 vs 907",
    "group": "internal"
   },
   {
@@ -128,26 +128,26 @@
   {
    "name": "tradeDate: 各数据集未出现多版本混杂",
    "ok": true,
-   "detail": "20261216",
+   "detail": "20261216 / 20261217",
    "group": "internal"
   },
   {
-   "name": "东财真值: 20261216 涨停只数一致",
+   "name": "东财真值: 20261217 涨停只数一致",
    "ok": true,
-   "detail": "本仓 32 vs 东财 32",
+   "detail": "本仓 48 vs 东财 48",
    "group": "truth"
   },
   {
    "name": "东财真值: boards.limitUpCount 一致",
-   "ok": true,
-   "detail": "32 vs 32",
+   "ok": false,
+   "detail": "32 vs 48",
    "group": "truth"
   }
  ],
  "truth": {
-  "ok": true,
+  "ok": false,
   "skipped": false,
-  "detail": "20261216 涨停 32 只，本仓逐代码核对"
+  "detail": "20261217 涨停 48 只，本仓逐代码核对"
  },
  "source": "scripts/verify_data.py · GitHub Actions 每日 21:10"
 }
