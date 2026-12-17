@@ -9,7 +9,7 @@ from pathlib import Path
 
 REPO = "liangtea619/stock-data-verify"
 BRANCH = "master"
-MESSAGE = "feat: 20日板块资金与涨跌停聚合，个股按需抓取备用源"
+MESSAGE = "chore: release v2.5 20日板块资金与涨跌停聚合"
 
 
 def remote_sha(path: str):
