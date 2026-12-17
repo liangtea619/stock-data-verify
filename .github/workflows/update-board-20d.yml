@@ -1,0 +1,42 @@
+name: Update Board 20-Day Flow & Limits
+
+# 板块/概念优先数据集：近 20 交易日资金流入流出 + 涨跌停数量/个股/原因。
+# 依赖 update-history（涨停池）与 update-sector-daily（逐日资金）先跑完；
+# 原因标签逐日缓存，缺哪天补哪天，失败不影响已有结果。
+on:
+  schedule:
+    - cron: '15 10 * * 1-5'   # 北京时间 18:15
+    - cron: '15 13 * * 1-5'   # 北京时间 21:15 补跑
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: stock-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/generate_board_20d.py
+      - name: Commit if changed
+        run: |
+          git config user.name "stock-data-bot"
+          git config user.email "stock-data-bot@users.noreply.github.com"
+          git fetch origin master
+          git add data/board_20d.json data/zt_reason_history.json
+          if git diff --cached --quiet origin/master -- data/board_20d.json data/zt_reason_history.json; then
+            echo "No board 20-day changes."
+          else
+            git reset --soft origin/master
+            git commit -m "chore: update 20-day board flow and limit-up reasons $(date -u +%Y-%m-%dT%H:%M:%SZ)" -- data/board_20d.json data/zt_reason_history.json
+            git push origin HEAD:master
+            echo "Pushed board 20-day data."
+          fi
