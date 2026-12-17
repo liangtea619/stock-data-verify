@@ -13,21 +13,26 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import time
+import urllib.request
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from trade_calendar import latest_trade_date
 
-import akshare as ak
+try:
+    import akshare as ak
+except ImportError:  # 直连东财接口为主，AkShare 仅作可选兜底
+    ak = None
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "history.json"
 BEIJING = timezone(timedelta(hours=8))
-MAX_DAYS = 10
-MAX_SNAPSHOT_DAYS = 10
+MAX_DAYS = 20
+MAX_SNAPSHOT_DAYS = 20
 YI = 1e8
 
 # (展示标签, 同花顺 symbol, 天数) —— 行业全量，概念略少（接口 387 行较慢）
@@ -84,6 +89,10 @@ def seal_time(v) -> str:
 
 ZT_EM_URL = ("https://push2ex.eastmoney.com/getTopicZTPool?ut=7eea3edcaed734bea9cbfc24409ed989"
              "&dpt=wz.ztzt&Pageindex=0&pagesize=300&sort=fbt%3Aasc&date={date}")
+THS_ZT_URL = ("https://data.10jqka.com.cn/dataapi/limit_up/limit_up_pool?page=1&limit=200"
+              "&field=199112,10,9001,330323,330324,330325,9002,330329,133971,133970,1968584,3475914,9003,9004"
+              "&filter=HS,GEM2STAR&order_field=330324&order_type=0&date={date}")
+THS_HEADERS = {"User-Agent": "Mozilla/5.0", "Referer": "https://data.10jqka.com.cn/"}
 
 
 def dedup_rows(rows: list[dict]) -> list[dict]:
@@ -132,6 +141,8 @@ def zt_rows_em(date: str) -> list[dict]:
 
 
 def zt_rows_ak(date: str) -> list[dict]:
+    if ak is None:
+        return []
     df = retry(lambda: ak.stock_zt_pool_em(date=date), times=2, wait=1.5)
     if df is None or df.empty or "代码" not in df.columns:
         return []
@@ -155,22 +166,62 @@ def zt_rows_ak(date: str) -> list[dict]:
     return dedup_rows(rows)
 
 
+def zt_rows_ths(date: str) -> list[dict]:
+    """东财只留近约 14 天涨停池；更早日期用同花顺涨停池兜底（含涨停原因标签）。"""
+    try:
+        req = urllib.request.Request(THS_ZT_URL.format(date=date), headers=THS_HEADERS)
+        raw = urllib.request.urlopen(req, timeout=12).read().decode("utf-8", "ignore")
+        data = json.loads(raw)
+        if data.get("status_code") != 0:
+            return []
+        rows = []
+        for item in (data.get("data") or {}).get("info") or []:
+            code = str(item.get("code") or "").zfill(6)
+            if not code.isdigit() or code == "000000":
+                continue
+            high = str(item.get("high_days") or "")
+            m = re.search(r"(\d+)\s*天\s*(\d+)\s*板", high)
+            streak = int(m.group(2)) if m else 1
+            seal = ""
+            try:
+                ts = int(float(item.get("first_limit_up_time") or 0))
+                if ts > 0:
+                    seal = datetime.fromtimestamp(ts, BEIJING).strftime("%H:%M:%S")
+            except (TypeError, ValueError, OSError, OverflowError):
+                pass
+            rows.append({
+                "code": code, "name": str(item.get("name") or "").strip(),
+                "industry": "", "streak": streak,
+                "times": high, "firstSeal": seal,
+                "price": fnum(item.get("latest")),
+                "amount": 0.0, "sealFunds": 0.0, "broken": 0,
+            })
+        return dedup_rows(rows)
+    except Exception as exc:  # noqa: BLE001
+        log(f"  {date} 同花顺涨停池失败：{type(exc).__name__}: {str(exc)[:70]}")
+        return []
+
+
 def zt_rows(date: str) -> list[dict]:
-    """直连真值优先；AkShare 兜底。两者都做代码去重，杜绝重复行/代码-名称错位。"""
+    """直连真值优先；AkShare / 同花顺兜底。全部做代码去重，杜绝重复行。"""
     em = zt_rows_em(date)
     if em:
         log(f"  {date}: 直连涨停池 {len(em)} 只（权威真值）")
         return em
     ak_rows = zt_rows_ak(date)
-    log(f"  {date}: AkShare 兜底 {len(ak_rows)} 只")
-    return ak_rows
+    if ak_rows:
+        log(f"  {date}: AkShare 兜底 {len(ak_rows)} 只")
+        return ak_rows
+    ths_rows = zt_rows_ths(date)
+    log(f"  {date}: 同花顺兜底 {len(ths_rows)} 只")
+    return ths_rows
 
 
 def build_zt_history() -> tuple[list[str], dict, dict]:
     """从最近交易日回溯，取有涨停池数据的最多 MAX_DAYS 个交易日。"""
     today = datetime.strptime(latest_trade_date(), "%Y%m%d").replace(tzinfo=BEIJING)
     zt: dict[str, list[dict]] = {}
-    for back in range(0, 26):
+    for back in range(0, 45):  # 覆盖春节等长假期，确保能凑够 20 个交易日
         day = today - timedelta(days=back)
         if day.weekday() >= 5:  # 周末不请求
             continue
@@ -317,7 +368,7 @@ def main() -> int:
     if not isinstance(old, dict):
         old = {}
 
-    log("1/3 回溯近 10 个交易日涨停池 ...")
+    log("1/3 回溯近 20 个交易日涨停池 ...")
     try:
         days, zt, stock_stats = build_zt_history()
     except Exception as exc:  # noqa: BLE001
@@ -325,10 +376,20 @@ def main() -> int:
         days, zt, stock_stats = old.get("days", []), old.get("zt", {}), old.get("stockStats", {})
     if not days:
         days, zt, stock_stats = old.get("days", []), old.get("zt", {}), old.get("stockStats", {})
+    # 同花顺兜底行没有行业字段：用近期统计里的已知行业回填，避免行业榜被归入「其他」
+    known_industry = {code: (s.get("industry") or "") for code, s in (old.get("stockStats") or {}).items()}
+    for rows in zt.values():
+        for r in rows:
+            if not r.get("industry"):
+                r["industry"] = known_industry.get(r["code"]) or "其他"
 
     log("2/3 抓取行业 / 概念板块多周期资金流 ...")
-    industry_periods = fetch_periods(ak.stock_fund_flow_industry_ths, PERIODS)
-    concept_periods = fetch_periods(ak.stock_fund_flow_concept_ths, CONCEPT_PERIODS)
+    if ak is None:
+        log("  本机未安装 AkShare，沿用已有板块区间资金快照（涨停池仍按直连更新）")
+        industry_periods, concept_periods = {}, {}
+    else:
+        industry_periods = fetch_periods(ak.stock_fund_flow_industry_ths, PERIODS)
+        concept_periods = fetch_periods(ak.stock_fund_flow_concept_ths, CONCEPT_PERIODS)
 
     log("3/3 合并统计并写入 ...")
     ind_stats, sector, snap_days = merge_sectors("industry", industry_periods, old.get("sector", {}), trade_date)
