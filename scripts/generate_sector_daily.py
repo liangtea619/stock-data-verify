@@ -1,4 +1,4 @@
-"""生成「近 10 交易日逐日板块资金流动」sector_daily.json。
+"""生成「近 20 交易日逐日板块资金流动」sector_daily.json。
 
 背景：同花顺多周期接口（即时/3日/5日/10日/20日）返回的是各自**独立区间口径**，
 不是逐日累加（实测今日流入可能大于近3日流入），因此**不能用区间差分反推逐日**。
@@ -9,10 +9,10 @@
 stock_fund_flow_sector_hist_em 会先走 clist 拿板块代码因而不可用；故这里直连
 push2his.eastmoney.com 的 daykline，并用本地静态映射 scripts/em_board_codes.json 查 BK 代码。
 
-10 日窗口的关键设计：daykline 一次返回该板块**全历史**（本脚本取最近 40 个交易日），
+20 日窗口的关键设计：daykline 一次返回该板块**全历史**（本脚本取最近 60 个交易日），
 所以新增 data/board_flow_history.json 把每次成功抓取的真实逐日值按 BK 代码永久入库。
 生成 sector_daily.json 时直接从这个历史库按交易日窗口取值，而不是靠每日快照慢慢累积，
-也不会出现「窗口前 5 天被补 0」的假数据。每轮优先抓历史库里缺日期的板块，多轮即可补齐。
+也不会出现「窗口前半段被补 0」的假数据。每轮优先抓历史库里缺日期的板块，多轮即可补齐。
 
 单位：接口返回「元」，统一 /1e8 转成「亿元」。
 """
@@ -34,7 +34,7 @@ CODES = ROOT / "scripts" / "em_board_codes.json"
 HISTORY = ROOT / "data" / "history.json"
 BEIJING = timezone(timedelta(hours=8))
 YI = 1e8
-DAYS = 10
+DAYS = 20
 # 东财单 IP 配额约 30-40 次请求就会耗尽，且短时间内不恢复；实测同一 workflow 跑第二轮
 # 会 0/80 全废。改为每次 workflow 只抓一小批，靠多次 dispatch 拿到不同 runner 出口 IP。
 BATCH = int(os.environ.get("SECTOR_BATCH", "60"))
@@ -82,7 +82,7 @@ def parse(raw: str):
     if not kl:
         return None
     rows = []
-    for line in kl[-40:]:  # 最近 40 个交易日，足够覆盖任意 10 日窗口
+    for line in kl[-60:]:  # 最近 60 个交易日，足够覆盖任意 20 日窗口
         p = line.split(",")
         if len(p) < 13:
             continue
@@ -201,7 +201,7 @@ def load_hist(all_codes: dict) -> dict:
 def write_hist(hist: dict) -> None:
     payload = {
         "generatedAt": datetime.now(BEIJING).isoformat(timespec="seconds"),
-        "source": "东财板块 daykline 逐日真实值缓存（亿元）· 用于生成近 10 交易日窗口",
+        "source": "东财板块 daykline 逐日真实值缓存（亿元）· 用于生成近 20 交易日窗口",
         "boards": {
             code: {"name": v["name"], "type": v["type"], "series": v["series"]}
             for code, v in hist.items()
@@ -234,7 +234,7 @@ def pick_batch(all_codes: dict, hist: dict, days: list[str], round_idx: int) -> 
 
 
 def emit(hist: dict, all_codes: dict, days: list[str]) -> dict:
-    """按 10 日窗口从历史库生成 sector_daily.json；每轮抓取后都调用，防超时丢结果。"""
+    """按 20 日窗口从历史库生成 sector_daily.json；每轮抓取后都调用，防超时丢结果。"""
     boards: dict[str, dict] = {}
     type_by_code = {v["code"]: v.get("type", "concept") for v in all_codes.values()}
     for code, entry in hist.items():
@@ -295,7 +295,7 @@ def emit(hist: dict, all_codes: dict, days: list[str]) -> dict:
         "generatedAt": datetime.now(BEIJING).isoformat(timespec="seconds"),
         "tradeDate": days[-1],
         "days": days,
-        "source": "东财板块历史资金流 · 主力净额（亿元，逐日真实值，非区间差分）",
+        "source": "东财板块历史资金流 · 主力净额（亿元，逐日真实值，非区间差分）· 近 20 交易日",
         "boards": boards,
         "market": market,
         "marketIndustry": market_industry,
