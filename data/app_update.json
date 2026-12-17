@@ -1,15 +1,15 @@
 {
-  "versionCode": 16,
-  "versionName": "2.5",
-  "apkUrl": "https://cdn.jsdmirror.com/gh/liangtea619/stock-data-verify@81ef7e4ad771415b005844eb726003a9c51ee59a/apk/stock-analyzer-v2.5.apk",
+  "versionCode": 17,
+  "versionName": "2.6",
+  "apkUrl": "https://cdn.jsdmirror.com/gh/liangtea619/stock-data-verify@bc54916d3d5d7021a665b674e3ea962b42f1d778/apk/stock-analyzer-v2.6.apk",
   "apkUrls": [
-    "https://cdn.jsdmirror.com/gh/liangtea619/stock-data-verify@81ef7e4ad771415b005844eb726003a9c51ee59a/apk/stock-analyzer-v2.5.apk",
-    "https://fastly.jsdelivr.net/gh/liangtea619/stock-data-verify@81ef7e4ad771415b005844eb726003a9c51ee59a/apk/stock-analyzer-v2.5.apk",
-    "https://cdn.jsdelivr.net/gh/liangtea619/stock-data-verify@81ef7e4ad771415b005844eb726003a9c51ee59a/apk/stock-analyzer-v2.5.apk",
-    "https://cdn.jsdmirror.com/gh/liangtea619/stock-data-verify@master/apk/stock-analyzer-v2.5.apk",
-    "https://github.com/liangtea619/stock-data-verify/releases/download/v2.5/stock-analyzer-v2.5.apk"
+    "https://cdn.jsdmirror.com/gh/liangtea619/stock-data-verify@bc54916d3d5d7021a665b674e3ea962b42f1d778/apk/stock-analyzer-v2.6.apk",
+    "https://fastly.jsdelivr.net/gh/liangtea619/stock-data-verify@bc54916d3d5d7021a665b674e3ea962b42f1d778/apk/stock-analyzer-v2.6.apk",
+    "https://cdn.jsdelivr.net/gh/liangtea619/stock-data-verify@bc54916d3d5d7021a665b674e3ea962b42f1d778/apk/stock-analyzer-v2.6.apk",
+    "https://cdn.jsdmirror.com/gh/liangtea619/stock-data-verify@master/apk/stock-analyzer-v2.6.apk",
+    "https://github.com/liangtea619/stock-data-verify/releases/download/v2.6/stock-analyzer-v2.6.apk"
   ],
-  "notes": "1. 板块页升级为近 20 交易日资金榜：行业/概念切换，展示区间流入、流出、净额、20 日涨停/跌停数量\n2. 新增多条件升降序：涨停数、20日净额、当日净额、跌停数、最高连板、名称可叠加排序，点选切换 降序/升序/取消\n3. 板块详情新增 20 日资金汇总、涨跌停个股与涨停原因标签，并如实显示资金覆盖天数\n4. 个股详情仍只在点击时抓取；主源腾讯失败自动切新浪备用源（含复权因子换算），仍失败可点「重试抓取」\n5. 数据同步新增「板块20日资金·涨跌停」数据集，涨停池回溯扩至 20 交易日，云端持续补齐逐日板块资金\n6. 设置页新增个股数据源优先级说明",
-  "publishedAt": "2026-12-17 23:05",
-  "sha256": "0c8daec845aa72b4d06bf491f897d82c610c6fe6a611a49888e494463be2a070"
+  "notes": "1. 概念/行业板块详情新增「每日主力资金曲线」：点击曲线可查看任意交易日主力净额，红正绿负填充，缺失交易日不按 0 计算并标注有效天数\n2. 新增资金形态判定：近5个有效交易日累计净额 ≥+10亿为大幅流入、≤-10亿为大幅流出，其余按方向为缓慢流入/缓慢流出；概念榜可直接按形态筛选并在卡片标注\n3. 板块逐日资金新增东财全市场快照：一次请求补齐全部板块当日主力净额，减少限流造成的整日缺数\n4. 启动时不再自动检查新版本，仅在「更新」页手动点击检查更新\n5. 访问密码只在冷启动（进程重新创建）时验证，切屏、切后台返回、旋转屏幕不再重复输入",
+  "publishedAt": "2026-12-17 23:32",
+  "sha256": "bbfbc2b6362e7b4b9fb13b0050f4d30b7971cdf0acfee60951e3c1d390c37457"
 }
