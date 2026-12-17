@@ -8,6 +8,15 @@ on:
     - cron: '55 9 * * 1-5'   # 北京时间 17:55
     - cron: '55 12 * * 1-5'  # 北京时间 20:55 补跑
   workflow_dispatch:
+    inputs:
+      batch:
+        description: '本轮抓取板块数（默认 60，限流时可下调）'
+        required: false
+        default: '60'
+      rounds:
+        description: '抓取轮数（同 IP 多轮容易限流，默认 1）'
+        required: false
+        default: '1'
 
 permissions:
   contents: write
@@ -26,6 +35,9 @@ jobs:
         with:
           python-version: '3.12'
       - run: python scripts/generate_sector_daily.py
+        env:
+          SECTOR_BATCH: ${{ github.event.inputs.batch || '60' }}
+          SECTOR_ROUNDS: ${{ github.event.inputs.rounds || '1' }}
       - name: Commit if changed
         run: |
           git config user.name "stock-data-bot"
