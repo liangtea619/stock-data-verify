@@ -1,8 +1,8 @@
 {
- "generatedAt": "2026-12-18T22:37:36+08:00",
- "tradeDate": "20261217",
- "pass": 23,
- "fail": 0,
+ "generatedAt": "2026-12-19T02:03:59+08:00",
+ "tradeDate": "20261218",
+ "pass": 21,
+ "fail": 2,
  "total": 23,
  "checks": [
   {
@@ -127,8 +127,8 @@
   },
   {
    "name": "tradeDate: 各数据集未出现多版本混杂",
-   "ok": true,
-   "detail": "20261216 / 20261217",
+   "ok": false,
+   "detail": "20261216 / 20261217 / 20261218",
    "group": "internal"
   },
   {
@@ -139,13 +139,13 @@
   },
   {
    "name": "东财真值: boards.limitUpCount 一致",
-   "ok": true,
-   "detail": "48 vs 48",
+   "ok": false,
+   "detail": "50 vs 48",
    "group": "truth"
   }
  ],
  "truth": {
-  "ok": true,
+  "ok": false,
   "skipped": false,
   "detail": "20261217 涨停 48 只，本仓逐代码核对"
  },
