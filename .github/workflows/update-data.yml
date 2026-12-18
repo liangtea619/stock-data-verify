@@ -9,7 +9,7 @@ name: Update Stock Data
 on:
   schedule:
     - cron: '5 9 * * 1-5'    # 周一至周五 UTC 09:05 = 北京 17:05
-    - cron: '0 12 * * 1-5'   # 周一至周五 UTC 12:00 = 北京 20:00
+    - cron: '35 13 * * 1-5'   # 北京 21:35 补跑
   workflow_dispatch:
 
 permissions:
