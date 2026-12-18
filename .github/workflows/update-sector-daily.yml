@@ -6,7 +6,7 @@ name: Update Sector Daily Flow
 on:
   schedule:
     - cron: '55 9 * * 1-5'   # 北京时间 17:55
-    - cron: '55 12 * * 1-5'  # 北京时间 20:55 补跑
+    - cron: '5 14 * * 1-5'   # 北京 22:05 补跑
   workflow_dispatch:
     inputs:
       batch:
