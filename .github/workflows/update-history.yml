@@ -5,7 +5,7 @@ name: Update History Stats
 on:
   schedule:
     - cron: '50 9 * * 1-5'   # 北京时间 17:50
-    - cron: '50 12 * * 1-5'  # 北京时间 20:50 二次补跑
+    - cron: '0 14 * * 1-5'   # 北京 22:00 补跑
   workflow_dispatch:
 
 permissions:
