@@ -6,38 +6,21 @@ on:
   schedule:
     - cron: '10 13 * * 1-5'   # UTC 13:10 = 北京 21:10（数据生成完成后）
   workflow_dispatch:
-  # 数据被手动 dispatch 重抓后，必须立刻重跑体检，否则云端 verify.json 还是旧批次，
-  # 会出现「云端 23/23 通过、本机体检却报非交易日」的自相矛盾（2026-12-12 踩过）。
-  # 用 workflow_run 监听所有会写 data/*.json 的 update workflow；并发组保证串行，
-  # verify 内部 diff 检查保证无变化不 commit，所以重复触发开销很小。
-  workflow_run:
-    workflows:
-      - "Update Stock Data"
-      - "Update Board Ranking"
-      - "Update History Stats"
-      - "Update Fund Flow & LHB"
-      - "Update LHB Seats (游资席位)"
-      - "Update Limit-Up Next-Day Performance"
-      - "Update Top Board Trend"
-      - "Update Shareholders"
-      - "Update Sector Daily Flow"
-    types: [completed]
-    branches: [master]
+  # 不再用 workflow_run 监听 9 个上游：每次上游完成都会触发一次体检，
+  # 一天下来 verify 被触发几十次，全部挤在同一个 stock-data 并发组里排队，
+  # 导致抓取任务被体检抢位、体检自己又大量 cancelled（2026-12-18 排查）。
+  # 改为固定时间跑一次即可覆盖当天数据；手动重抓数据后需要体检时，手动 dispatch 本工作流。
 
 permissions:
   contents: write
 
+# 独立并发组：体检只写 verify.json，不与抓取任务共享队列，避免互相挤占/取消。
 concurrency:
-  group: stock-data
+  group: stock-data-verify
   cancel-in-progress: false
 
 jobs:
   verify:
-    # workflow_run 触发时：仅上游真正成功才重跑体检，避免上游被取消/失败时
-    # 连锁触发一堆 verify 互相抢占 stock-data 并发组（2026-12-12 出现十几次 cancelled）。
-    if: >-
-      github.event_name != 'workflow_run' ||
-      github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
