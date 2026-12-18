@@ -6,7 +6,7 @@ name: Update Board 20-Day Flow & Limits
 on:
   schedule:
     - cron: '15 10 * * 1-5'   # 北京时间 18:15
-    - cron: '15 13 * * 1-5'   # 北京时间 21:15 补跑
+    - cron: '10 14 * * 1-5'   # 北京 22:10 补跑
   workflow_dispatch:
 
 permissions:
