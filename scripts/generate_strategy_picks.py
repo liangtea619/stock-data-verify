@@ -11,7 +11,7 @@
 用法：python scripts/generate_strategy_picks.py [--limit N] [--workers 8]
 """
 import argparse, gzip, json, statistics, subprocess, sys, time
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor, wait, FIRST_COMPLETED
 from datetime import datetime
 from pathlib import Path
 
@@ -148,7 +148,9 @@ def check_one(item, last_trade_date):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--limit", type=int, default=0)
-    ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--workers", type=int, default=6)
+    ap.add_argument("--deadline", type=int, default=18,
+                    help="扫描时间预算(分钟)，到点用已抓数据落盘，避免撞 workflow 硬超时被取消")
     args = ap.parse_args()
     print("抓取沪深300指数日K...", flush=True)
     k = load_index()
@@ -161,16 +163,29 @@ def main():
     print(f"扫描 {len(uni)} 只沪深非ST个股周K...", flush=True)
     picks, pending, bull = [], [], []
     done = 0
+    deadline = time.monotonic() + args.deadline * 60
+    timed_out = False
     with ThreadPoolExecutor(max_workers=args.workers) as ex:
         futs = {ex.submit(check_one, it, m["tradeDate"]): it for it in uni}
-        for f in as_completed(futs):
-            done += 1
-            r = f.result()
-            if r:
-                if r["lastCrossDate"] and r["weeksAgo"] == 0: picks.append(r)
-                elif r["pending"]: pending.append(r)
-                elif r["difAbove0"]: bull.append(r)
-            if done % 500 == 0: print(f"  {done}/{len(uni)} ...", flush=True)
+        pending_futs = set(futs)
+        while pending_futs:
+            if time.monotonic() >= deadline:
+                timed_out = True
+                print(f"  达到 {args.deadline} 分钟时间预算，已扫 {done}/{len(uni)}，"
+                      f"取消剩余 {len(pending_futs)} 个请求并用现有数据落盘", flush=True)
+                for f in pending_futs:
+                    f.cancel()
+                break
+            done_futs, pending_futs = wait(pending_futs, timeout=10,
+                                           return_when=FIRST_COMPLETED)
+            for f in done_futs:
+                done += 1
+                r = f.result()
+                if r:
+                    if r["lastCrossDate"] and r["weeksAgo"] == 0: picks.append(r)
+                    elif r["pending"]: pending.append(r)
+                    elif r["difAbove0"]: bull.append(r)
+                if done % 500 == 0: print(f"  {done}/{len(uni)} ...", flush=True)
     picks.sort(key=lambda x: -x["dif"])
     pending.sort(key=lambda x: -x["dif"])
     bull.sort(key=lambda x: -x["dif"])
@@ -186,8 +201,8 @@ def main():
                          "signals": 83000, "annual": 6.84, "mdd": 13.39,
                          "calmar": 0.51, "base_mdd": 19.44, "base_calmar": 0.37},
         },
-        "stats": {"scanned": len(uni), "crossCount": len(picks),
-                  "pendingCount": len(pending), "bullCount": len(bull)},
+        "stats": {"scanned": len(uni), "completed": done, "timedOut": timed_out,
+                  "crossCount": len(picks), "pendingCount": len(pending), "bullCount": len(bull)},
         "picks": picks[:80], "pending": pending[:40], "bull": bull[:40],
     }
     OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
