@@ -6,7 +6,7 @@ name: Update Strategy Picks
 on:
   schedule:
     - cron: '40 9 * * 1-5'    # 周一至周五 UTC 09:40 = 北京 17:40
-    - cron: '30 12 * * 1-5'   # 周一至周五 UTC 12:30 = 北京 20:30
+    - cron: '50 13 * * 1-5'   # 北京 21:50 补跑
   workflow_dispatch:
 
 permissions:
@@ -19,14 +19,15 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - name: Generate strategy picks
-        run: python scripts/generate_strategy_picks.py --workers 4
+        # 脚本内置 18 分钟软预算，限流时提前用已抓数据落盘，避免撞硬超时被取消。
+        run: python scripts/generate_strategy_picks.py --workers 6 --deadline 18
       - name: Validate strategy.json
         run: |
           python - <<'PY'
