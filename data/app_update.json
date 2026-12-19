@@ -1,15 +1,15 @@
 {
-  "versionCode": 17,
-  "versionName": "2.6",
-  "apkUrl": "https://cdn.jsdmirror.com/gh/liangtea619/stock-data-verify@bc54916d3d5d7021a665b674e3ea962b42f1d778/apk/stock-analyzer-v2.6.apk",
+  "versionCode": 18,
+  "versionName": "2.7",
+  "apkUrl": "https://cdn.jsdmirror.com/gh/liangtea619/stock-data-verify@98e950984693e781e5aecdba525c81e30d3c8368/apk/stock-analyzer-v2.7.apk",
   "apkUrls": [
-    "https://cdn.jsdmirror.com/gh/liangtea619/stock-data-verify@bc54916d3d5d7021a665b674e3ea962b42f1d778/apk/stock-analyzer-v2.6.apk",
-    "https://fastly.jsdelivr.net/gh/liangtea619/stock-data-verify@bc54916d3d5d7021a665b674e3ea962b42f1d778/apk/stock-analyzer-v2.6.apk",
-    "https://cdn.jsdelivr.net/gh/liangtea619/stock-data-verify@bc54916d3d5d7021a665b674e3ea962b42f1d778/apk/stock-analyzer-v2.6.apk",
-    "https://cdn.jsdmirror.com/gh/liangtea619/stock-data-verify@master/apk/stock-analyzer-v2.6.apk",
-    "https://github.com/liangtea619/stock-data-verify/releases/download/v2.6/stock-analyzer-v2.6.apk"
+    "https://cdn.jsdmirror.com/gh/liangtea619/stock-data-verify@98e950984693e781e5aecdba525c81e30d3c8368/apk/stock-analyzer-v2.7.apk",
+    "https://fastly.jsdelivr.net/gh/liangtea619/stock-data-verify@98e950984693e781e5aecdba525c81e30d3c8368/apk/stock-analyzer-v2.7.apk",
+    "https://cdn.jsdelivr.net/gh/liangtea619/stock-data-verify@98e950984693e781e5aecdba525c81e30d3c8368/apk/stock-analyzer-v2.7.apk",
+    "https://cdn.jsdmirror.com/gh/liangtea619/stock-data-verify@master/apk/stock-analyzer-v2.7.apk",
+    "https://github.com/liangtea619/stock-data-verify/releases/download/v2.7/stock-analyzer-v2.7.apk"
   ],
-  "notes": "1. 概念/行业板块详情新增「每日主力资金曲线」：点击曲线可查看任意交易日主力净额，红正绿负填充，缺失交易日不按 0 计算并标注有效天数\n2. 新增资金形态判定：近5个有效交易日累计净额 ≥+10亿为大幅流入、≤-10亿为大幅流出，其余按方向为缓慢流入/缓慢流出；概念榜可直接按形态筛选并在卡片标注\n3. 板块逐日资金新增东财全市场快照：一次请求补齐全部板块当日主力净额，减少限流造成的整日缺数\n4. 启动时不再自动检查新版本，仅在「更新」页手动点击检查更新\n5. 访问密码只在冷启动（进程重新创建）时验证，切屏、切后台返回、旋转屏幕不再重复输入",
-  "publishedAt": "2026-12-17 23:32",
-  "sha256": "bbfbc2b6362e7b4b9fb13b0050f4d30b7971cdf0acfee60951e3c1d390c37457"
+  "notes": "1. 板块详情页新增「逐日主力净额」红绿柱状图 + 逐日数值表，点选任意交易日，资金曲线与柱状图联动高亮（红=流入/绿=流出，符合A股习惯）\n2. 新增「连续+加速流入」炒作热点判定：末尾连续净流入≥3日且最近3日日均较前3日放大≥1.15倍，板块卡片标注热点徽标，概念榜可一键筛选「热点·连续加速流入」\n3. 新增「隐藏热点·主力潜伏」：近5有效日主力净额与超大单双流入、累计涨幅<5%的潜伏板块，卡片标注主力5日/超大单/涨幅，概念榜可筛选并按「潜伏吸筹」排序，帮您发现资金已进场但股价未启动的板块\n4. 修复多条件排序时新选条件被默认项压住不生效的问题，新增「连续流入」「潜伏吸筹」排序项",
+  "publishedAt": "2026-12-19 09:42",
+  "sha256": "e57d7cf877f8c7751fca2b76aca5e7352c43614bd05d6ef834503d5db073b67d"
 }
