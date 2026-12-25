@@ -1,6 +1,6 @@
 {
- "generatedAt": "2026-12-25T03:29:09+08:00",
- "tradeDate": "20261224",
+ "generatedAt": "2026-12-26T03:16:20+08:00",
+ "tradeDate": "20261225",
  "pass": 21,
  "fail": 2,
  "total": 23,
@@ -128,7 +128,7 @@
   {
    "name": "tradeDate: 各数据集未出现多版本混杂",
    "ok": false,
-   "detail": "20261221 / 20261222 / 20261224",
+   "detail": "20261221 / 20261222 / 20261225",
    "group": "internal"
   },
   {
@@ -140,7 +140,7 @@
   {
    "name": "东财真值: boards.limitUpCount 一致",
    "ok": false,
-   "detail": "62 vs 32",
+   "detail": "24 vs 32",
    "group": "truth"
   }
  ],
