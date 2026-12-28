@@ -118,8 +118,9 @@ def fetch(code: str):
     url = URL.format(code)
     for attempt in range(2):
         try:
-            req = urllib.request.Request(url, headers=UA)
-            raw = urllib.request.urlopen(req, timeout=10).read().decode("utf-8", "replace")
+            import http_guard as guard
+            raw = guard.http_get(url, headers=UA, timeout=10, retries=1, cache_ttl=600,
+                                 encoding="utf-8")
             rows = parse(raw)
             if rows:
                 return rows
@@ -331,8 +332,9 @@ def snapshot_today(hist: dict, all_codes: dict, days: list[str]) -> int:
     added = 0
     for t in (3, 2):
         try:
-            req = urllib.request.Request(CLIST_URL.format(t), headers=UA)
-            raw = urllib.request.urlopen(req, timeout=12).read().decode("utf-8", "replace")
+            import http_guard as guard
+            raw = guard.http_get(CLIST_URL.format(t), headers=UA, timeout=12, retries=1,
+                                 cache_ttl=600, encoding="utf-8")
             diff = ((json.loads(raw).get("data") or {}).get("diff")) or []
         except Exception as exc:  # noqa: BLE001
             log(f"  快照 t:{t} 失败：{type(exc).__name__}")
