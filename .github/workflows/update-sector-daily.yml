@@ -4,9 +4,6 @@ name: Update Sector Daily Flow
 # board_flow_history.json 是板块全历史逐日库，一次抓取永久入库，多轮轮换补齐窗口。
 # 与 update-history 错峰 5 分钟，避免同一 concurrency 组排队过久。
 on:
-  schedule:
-    - cron: '55 9 * * 1-5'   # 北京时间 17:55
-    - cron: '5 14 * * 1-5'   # 北京 22:05 补跑
   workflow_dispatch:
     inputs:
       batch:
