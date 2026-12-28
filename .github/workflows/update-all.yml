@@ -3,6 +3,8 @@ name: Update All Market Data (Serialized)
 # 统一串行编排：取代原先 17:05–18:15 十余个 workflow 同时并发打数据源的调度方式。
 # 所有抓取脚本在同一 runner 内按依赖顺序依次执行，共享 scripts/http_guard.py 的
 # 域名限速 / 429 冷却 / 磁盘缓存，从根源消除「多 runner 同时请求导致的 403/429 限流」。
+# HTTP 响应缓存与近1年K线缓存通过 actions/cache 跨 run 持久化；异常日沿用缓存，
+# 次日再增量补齐。出口 IP 与各进程限流统计输出到 Run Summary，便于定位封禁。
 # 单步失败不阻断后续步骤，已成功的数据仍会提交；最后统一标记工作流状态。
 #
 # 各独立 update-*.yml 保留 workflow_dispatch 手动入口，便于单独补跑某个数据集。
@@ -39,15 +41,32 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install akshare pandas requests
 
+      - name: Record runner exit IP
+        run: |
+          EXIT_IP="$(curl -s --max-time 8 https://api.ipify.org || curl -s --max-time 8 https://ifconfig.me || echo unknown)"
+          echo "EXIT_IP=$EXIT_IP" >> "$GITHUB_ENV"
+          echo "Runner 出口 IP: $EXIT_IP" | tee /tmp/pipeline.log
+
+      - name: Restore persistent HTTP and K-line cache
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            data/cache/http
+            data/cache/kline_1y
+          key: stock-http-cache-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: |
+            stock-http-cache-${{ runner.os }}-
+
       - name: Run serialized data pipeline
         run: |
           set +e
           FAILED=""
           run_step() {
             local name="$1"; shift
-            echo "================ $name ================"
-            "$@"
-            local rc=$?
+            echo "================ $name ================" | tee -a /tmp/pipeline.log
+            "$@" 2>&1 | tee -a /tmp/pipeline.log
+            local rc=${PIPESTATUS[0]}
             if [ $rc -ne 0 ]; then
               echo "::warning::$name failed (exit $rc)"
               FAILED="$FAILED $name"
@@ -74,6 +93,8 @@ jobs:
           git config user.email "stock-data-bot@users.noreply.github.com"
           git fetch origin master
           git add data/
+          # 大体积临时缓存走 actions/cache，不污染仓库 git 历史
+          git reset -q -- data/cache/http data/cache/kline_1y
           if git diff --cached --quiet origin/master -- data/; then
             echo "No data changes to commit."
           else
@@ -82,6 +103,23 @@ jobs:
             git push origin HEAD:master
             echo "Pushed updated data."
           fi
+
+      - name: Publish run summary
+        if: always()
+        run: |
+          {
+            echo "## 每日数据抓取报告"
+            echo ""
+            echo "- 运行时间 (UTC): $(date -u +'%Y-%m-%d %H:%M:%S')"
+            echo "- Runner 出口 IP: ${EXIT_IP:-unknown}"
+            echo "- 持久缓存命中: ${{ steps.cache.outputs.cache-hit }}"
+            echo "- 失败步骤: $(cat /tmp/pipeline_failed.txt 2>/dev/null || echo none)"
+            echo ""
+            echo "### http_guard 限流统计（逐进程）"
+            echo '```'
+            grep '^\[http_guard\] stats:' /tmp/pipeline.log 2>/dev/null || echo '(无网络请求)'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Report partial failures
         run: |
