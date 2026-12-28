@@ -1,0 +1,92 @@
+name: Update All Market Data (Serialized)
+
+# 统一串行编排：取代原先 17:05–18:15 十余个 workflow 同时并发打数据源的调度方式。
+# 所有抓取脚本在同一 runner 内按依赖顺序依次执行，共享 scripts/http_guard.py 的
+# 域名限速 / 429 冷却 / 磁盘缓存，从根源消除「多 runner 同时请求导致的 403/429 限流」。
+# 单步失败不阻断后续步骤，已成功的数据仍会提交；最后统一标记工作流状态。
+#
+# 各独立 update-*.yml 保留 workflow_dispatch 手动入口，便于单独补跑某个数据集。
+on:
+  schedule:
+    - cron: '5 9 * * 1-5'    # 北京时间 17:05
+    - cron: '30 13 * * 1-5'  # 北京时间 21:30 补跑一轮（限流恢复后补齐当日数据）
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: stock-data
+  cancel-in-progress: false
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 95
+    env:
+      SECTOR_BATCH: '60'
+      SECTOR_ROUNDS: '1'
+      SECTOR_WORKERS: '2'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install akshare pandas requests
+
+      - name: Run serialized data pipeline
+        run: |
+          set +e
+          FAILED=""
+          run_step() {
+            local name="$1"; shift
+            echo "================ $name ================"
+            "$@"
+            local rc=$?
+            if [ $rc -ne 0 ]; then
+              echo "::warning::$name failed (exit $rc)"
+              FAILED="$FAILED $name"
+            fi
+          }
+          run_step boards          python scripts/generate_boards.py
+          run_step fund_lhb        python scripts/generate_fund_lhb.py
+          run_step board_trend     python scripts/generate_board_trend.py
+          run_step ztperf          python scripts/generate_ztperf.py
+          run_step lhb_seats       python scripts/generate_lhb_seats.py
+          run_step holders         python scripts/generate_holders.py
+          run_step history         python scripts/generate_history.py
+          run_step sector_daily    python scripts/generate_sector_daily.py
+          run_step board_20d       python scripts/generate_board_20d.py
+          run_step strategy_picks  python scripts/generate_strategy_picks.py --workers 3 --deadline 18
+          run_step daily_limit     python scripts/generate_daily_limit.py --deadline 14 --workers 3
+          run_step verify_data     python scripts/verify_data.py
+          echo "$FAILED" > /tmp/pipeline_failed.txt
+          echo "Failed steps: ${FAILED:-none}"
+
+      - name: Commit all changed data
+        run: |
+          git config user.name "stock-data-bot"
+          git config user.email "stock-data-bot@users.noreply.github.com"
+          git fetch origin master
+          git add data/
+          if git diff --cached --quiet origin/master -- data/; then
+            echo "No data changes to commit."
+          else
+            git reset --soft origin/master
+            git commit -m "chore: serialized daily market data $(date -u +%Y-%m-%dT%H:%M:%SZ)" -- data/
+            git push origin HEAD:master
+            echo "Pushed updated data."
+          fi
+
+      - name: Report partial failures
+        run: |
+          FAILED="$(cat /tmp/pipeline_failed.txt)"
+          if [ -n "$FAILED" ]; then
+            echo "::error::Some steps failed:$FAILED"
+            exit 1
+          fi
