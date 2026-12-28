@@ -169,6 +169,33 @@ def main() -> int:
                      "detail": f"真值接口不可用，跳过：{type(exc).__name__}"}
             print(f"WARN 真值接口不可用，跳过：{type(exc).__name__}")
 
+    # ---- daily_limit / stock_kline1y：同花顺优先逐日涨跌停 + 榜单个股近1年K线 ----
+    dl, kl = load("daily_limit"), load("stock_kline1y")
+    if dl:
+        d_days = dl.get("days") or []
+        lu, ld, sm = dl.get("limitUp") or {}, dl.get("limitDown") or {}, dl.get("summary") or {}
+        chk(set(lu) == set(d_days), "daily_limit: limitUp 覆盖全部交易日")
+        dup = sum(sum(v - 1 for v in Counter(r["code"] for r in rows).values() if v > 1)
+                  for rows in lu.values())
+        chk(dup == 0, "daily_limit: 每日涨停代码无重复", f"dup={dup}")
+        cnt_ok = all(sm.get(d, {}).get("ztCount") == len(lu.get(d, [])) and
+                     sm.get(d, {}).get("dtCount") == len(ld.get(d, [])) for d in d_days)
+        chk(cnt_ok, "daily_limit: summary 涨跌停数与明细一致")
+        idx = dl.get("stockIndex") or []
+        chk(len(idx) >= 5000, "daily_limit: 全市场搜索索引完整", f"count={len(idx)}")
+        chk(bool((dl.get("sources") or {}).get("limitUp")), "daily_limit: 记录实际命中数据源")
+    if kl:
+        rows = kl.get("klines") or {}
+        chk(kl.get("count") == len(rows), "stock_kline1y: count 与实际K线数一致",
+            f"{kl.get('count')} vs {len(rows)}")
+        shape_ok = all(
+            len(v.get("d") or []) >= 60 and
+            len(v.get("d") or []) == len(v.get("c") or []) and
+            list(v.get("d") or []) == sorted(v.get("d") or [])
+            for v in rows.values()
+        )
+        chk(shape_ok, "stock_kline1y: 每只K线长度与日期升序正确")
+
     report = {
         "generatedAt": datetime.now(BJ).strftime("%Y-%m-%dT%H:%M:%S") + "+08:00",
         "tradeDate": max(valid_dates) if valid_dates else (h.get("days") or [""])[-1],
