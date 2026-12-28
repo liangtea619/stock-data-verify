@@ -24,7 +24,9 @@ BJ = timezone(timedelta(hours=8))
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 CACHE = DATA / "cache"
+KLINE_CACHE = CACHE / "kline_1y"
 CACHE.mkdir(exist_ok=True)
+KLINE_CACHE.mkdir(exist_ok=True)
 
 
 def log(msg: str) -> None:
@@ -68,6 +70,18 @@ def cached_day_dt(day: str) -> tuple[list[dict], str] | None:
 def save_day_dt(day: str, rows: list[dict], source: str) -> None:
     if source != "none":
         atomic_write(CACHE / f"limit_down_{day}.json", {"date": day, "source": source, "rows": rows})
+
+
+def cached_kline(code: str, trade_date: str) -> dict | None:
+    """按交易日复用近1年K线：同一交易日收盘后数据不再变化，无需重复请求。"""
+    obj = load_json(KLINE_CACHE / f"{code}.json")
+    if obj and obj.get("tradeDate") == trade_date and len(obj.get("d") or []) >= 60:
+        return obj
+    return None
+
+
+def save_kline(code: str, trade_date: str, payload: dict) -> None:
+    atomic_write(KLINE_CACHE / f"{code}.json", {"tradeDate": trade_date, **payload})
 
 
 def build_stock_index() -> list[dict]:
@@ -196,37 +210,57 @@ def main() -> int:
     for s in load_json(DATA / "symbols.json", {}).get("stocks", []):
         name_map.setdefault(str(s["code"]).zfill(6), s.get("name", ""))
 
+    trade_date = days[-1]
     klines: dict[str, dict] = {}
     ksources = Counter()
     timed_out = False
-    with ThreadPoolExecutor(max_workers=args.workers) as pool:
-        futs = {pool.submit(us.fetch_kline_1y, code): code for code in pick}
-        for fut in as_completed(futs):
-            code = futs[fut]
-            if time.time() - started > budget:
-                timed_out = True
-                for f in futs:
-                    f.cancel()
-                break
-            try:
-                rows, src = fut.result()
-            except Exception:  # noqa: BLE001
-                continue
-            if len(rows) < 60:
-                continue
-            ksources[src] += 1
-            klines[code] = {
-                "n": name_map.get(code, ""),
-                "s": src,
-                "d": [r["d"] for r in rows],
-                "o": [r["o"] for r in rows],
-                "h": [r["h"] for r in rows],
-                "l": [r["l"] for r in rows],
-                "c": [r["c"] for r in rows],
-                "v": [r["v"] for r in rows],
-                "a": [r["a"] for r in rows],
-            }
-    log(f"K线完成 {len(klines)}/{len(pick)} 只，来源 {dict(ksources)}，超时={timed_out}")
+    pending: list[str] = []
+    for code in pick:
+        hit = cached_kline(code, trade_date)
+        if hit:
+            klines[code] = hit
+            ksources["cache"] += 1
+        else:
+            pending.append(code)
+    log(f"K线磁盘缓存命中 {len(klines)}/{len(pick)}，待抓 {len(pending)}")
+
+    def fetch_one(code: str) -> tuple[str, dict | None]:
+        rows, src = us.fetch_kline_1y(code)
+        if len(rows) < 60:
+            return code, None
+        payload = {
+            "n": name_map.get(code, ""),
+            "s": src,
+            "d": [r["d"] for r in rows],
+            "o": [r["o"] for r in rows],
+            "h": [r["h"] for r in rows],
+            "l": [r["l"] for r in rows],
+            "c": [r["c"] for r in rows],
+            "v": [r["v"] for r in rows],
+            "a": [r["a"] for r in rows],
+        }
+        save_kline(code, trade_date, payload)
+        return code, payload
+
+    if pending:
+        workers = max(1, min(args.workers, 3))
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            futs = {pool.submit(fetch_one, code): code for code in pending}
+            for fut in as_completed(futs):
+                if time.time() - started > budget:
+                    timed_out = True
+                    for f in futs:
+                        f.cancel()
+                    break
+                try:
+                    code, payload = fut.result()
+                except Exception:  # noqa: BLE001
+                    continue
+                if payload:
+                    ksources[payload["s"]] += 1
+                    klines[code] = payload
+    log(f"K线完成 {len(klines)}/{len(pick)} 只，来源 {dict(ksources)}，超时={timed_out}，"
+        f"网络 {us.guard.stats_summary()}")
 
     now = datetime.now(BJ).isoformat(timespec="seconds")
     limit_payload = {
@@ -249,7 +283,7 @@ def main() -> int:
     kline_payload = {
         "generatedAt": now,
         "tradeDate": days[-1],
-        "sourcePriority": ["ths", "tencent", "em"],
+        "sourcePriority": ["tencent", "sina", "em", "ths"],
         "count": len(klines),
         "timedOut": timed_out,
         "klines": klines,
