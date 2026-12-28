@@ -50,6 +50,7 @@ DOMAIN_INTERVAL = {
     "datacenter.eastmoney.com": 0.22,
     "web.ifzq.gtimg.cn": 0.18,
     "ifzq.gtimg.cn": 0.18,
+    "proxy.finance.qq.com": 0.18,
     "qt.gtimg.cn": 0.18,
     "quotes.sina.cn": 0.28,
     "finance.sina.com.cn": 0.28,
@@ -69,6 +70,14 @@ class RateLimitedError(RuntimeError):
         super().__init__(f"HTTP {status} rate limited: {message or url[:120]}")
         self.status = status
         self.url = url
+
+
+class WafBlockedError(RateLimitedError):
+    """腾讯 stgw/WAF 返回 501 拦截页：仅该入口被拦，需按入口冷却并轮换。"""
+
+    def __init__(self, url: str, host: str):
+        super().__init__(501, url, f"WAF 拦截入口 {host}")
+        self.host = host
 
 
 class _DomainGate:
@@ -207,6 +216,12 @@ def cooldown_domain(url_or_host: str, seconds: float = COOLDOWN_ON_429) -> None:
     _gate(host).mark_limited(seconds)
 
 
+def domain_available(url_or_host: str) -> bool:
+    """某域名是否不在冷却期。"""
+    host = url_or_host if "." in url_or_host and "/" not in url_or_host else _domain_of(url_or_host)
+    return time.time() >= _gate(host).cooldown_until
+
+
 def http_get(
     url: str,
     headers: dict | None = None,
@@ -252,6 +267,11 @@ def http_get(
             return body
         except urllib.error.HTTPError as exc:
             code = exc.code
+            if code == 501:
+                detail = exc.read().decode("utf-8", "ignore")[:600].lower()
+                if "waf.tencent.com" in detail or "501page.html" in detail:
+                    raise WafBlockedError(url, domain) from exc
+                raise RuntimeError("HTTP 501 source unavailable") from exc
             if code in (429, 403, 503):
                 _bump("rate_limited")
                 if cooldown:
@@ -262,9 +282,6 @@ def http_get(
                 # 限流不在同一源上死磕，直接交上层切源
                 raise err from exc
             last_exc = exc
-            # 501 Not Implemented 是接口/参数问题，重试无意义，立即切源
-            if code == 501:
-                raise RuntimeError("HTTP 501 source unavailable") from exc
             if attempt < retries:
                 _bump("retries")
                 time.sleep((0.6 * (attempt + 1)) + random.uniform(0, 0.3))
