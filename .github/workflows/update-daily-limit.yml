@@ -1,0 +1,41 @@
+name: Update Daily Limit & 1Y Kline
+
+# 逐日涨跌停明细/原因（同花顺优先 → 东财/腾讯兜底）+ 榜单个股近1年日K。
+# 独立并发组，避免与其他抓取排队；逐日缓存提交到仓库以保留历史。
+on:
+  schedule:
+    - cron: '45 13 * * 1-5'   # 北京时间 21:45
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-limit
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/generate_daily_limit.py --deadline 14 --workers 4
+      - name: Commit if changed
+        run: |
+          git config user.name "stock-data-bot"
+          git config user.email "stock-data-bot@users.noreply.github.com"
+          git fetch origin master
+          git add data/daily_limit.json data/stock_kline1y.json data/cache/limit_up_*.json data/cache/limit_down_*.json
+          if git diff --cached --quiet origin/master; then
+            echo "No daily limit changes."
+          else
+            git reset --soft origin/master
+            git add data/daily_limit.json data/stock_kline1y.json data/cache/limit_up_*.json data/cache/limit_down_*.json
+            git commit -m "chore: update daily limit reasons and 1y kline $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            git push origin HEAD:master
+            echo "Pushed daily limit and 1y kline data."
+          fi
