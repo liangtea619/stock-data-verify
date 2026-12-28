@@ -3,8 +3,6 @@ name: Update Shareholders
 # 股东户数（散户数量）：季度披露，数据变动慢，每天校验一次即可。
 # 与 update-data / update-boards 共用 stock-data 并发组，避免并发写 data/。
 on:
-  schedule:
-    - cron: '0 10 * * 1-5'   # 北京时间 18:00
   workflow_dispatch:
 
 permissions:
