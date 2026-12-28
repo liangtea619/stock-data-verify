@@ -132,11 +132,12 @@ def enrich_quote_tencent(stocks: list[dict]) -> None:
         for start in range(0, len(stocks), 450):
             batch = stocks[start:start + 450]
             symbols = ",".join(to_symbol(s["code"]) for s in batch)
-            req = urllib.request.Request(
+            import http_guard as guard
+            text = guard.http_get(
                 f"https://qt.gtimg.cn/q={symbols}",
                 headers={"User-Agent": "Mozilla/5.0"},
+                timeout=25, retries=1, encoding="gbk",
             )
-            text = urllib.request.urlopen(req, timeout=25).read().decode("gbk", "ignore")
             quote_by_code: dict[str, list[str]] = {}
             for seg in text.split(";"):
                 if '="' not in seg:
