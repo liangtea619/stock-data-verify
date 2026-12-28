@@ -169,8 +169,9 @@ def zt_rows_ak(date: str) -> list[dict]:
 def zt_rows_ths(date: str) -> list[dict]:
     """东财只留近约 14 天涨停池；更早日期用同花顺涨停池兜底（含涨停原因标签）。"""
     try:
-        req = urllib.request.Request(THS_ZT_URL.format(date=date), headers=THS_HEADERS)
-        raw = urllib.request.urlopen(req, timeout=12).read().decode("utf-8", "ignore")
+        import http_guard as guard
+        raw = guard.http_get(THS_ZT_URL.format(date=date), headers=THS_HEADERS,
+                             timeout=12, retries=1, cache_ttl=7 * 86400)
         data = json.loads(raw)
         if data.get("status_code") != 0:
             return []
