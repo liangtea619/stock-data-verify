@@ -1,11 +1,11 @@
 {
   "versionCode": 22,
   "versionName": "3.3",
-  "apkUrl": "https://cdn.jsdmirror.com/gh/liangtea619/stock-data-verify@6e1a56f0e44cc8058017c51cdee1ea8b0ad3668d/apk/stock-analyzer-v3.3.apk",
+  "apkUrl": "https://cdn.jsdelivr.net/gh/liangtea619/stock-data-verify@6e1a56f0e44cc8058017c51cdee1ea8b0ad3668d/apk/stock-analyzer-v3.3.apk",
   "apkUrls": [
-    "https://cdn.jsdmirror.com/gh/liangtea619/stock-data-verify@6e1a56f0e44cc8058017c51cdee1ea8b0ad3668d/apk/stock-analyzer-v3.3.apk",
-    "https://fastly.jsdelivr.net/gh/liangtea619/stock-data-verify@6e1a56f0e44cc8058017c51cdee1ea8b0ad3668d/apk/stock-analyzer-v3.3.apk",
     "https://cdn.jsdelivr.net/gh/liangtea619/stock-data-verify@6e1a56f0e44cc8058017c51cdee1ea8b0ad3668d/apk/stock-analyzer-v3.3.apk",
+    "https://cdn.jsdelivr.net/gh/liangtea619/stock-data-verify@master/apk/stock-analyzer-v3.3.apk",
+    "https://cdn.jsdmirror.com/gh/liangtea619/stock-data-verify@6e1a56f0e44cc8058017c51cdee1ea8b0ad3668d/apk/stock-analyzer-v3.3.apk",
     "https://cdn.jsdmirror.com/gh/liangtea619/stock-data-verify@master/apk/stock-analyzer-v3.3.apk",
     "https://github.com/liangtea619/stock-data-verify/releases/download/v3.3/stock-analyzer-v3.3.apk"
   ],
