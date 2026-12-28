@@ -3,8 +3,6 @@ name: Update Daily Limit & 1Y Kline
 # 逐日涨跌停明细/原因（同花顺优先 → 东财/腾讯兜底）+ 榜单个股近1年日K。
 # 独立并发组，避免与其他抓取排队；逐日缓存提交到仓库以保留历史。
 on:
-  schedule:
-    - cron: '45 13 * * 1-5'   # 北京时间 21:45
   workflow_dispatch:
 
 permissions:
