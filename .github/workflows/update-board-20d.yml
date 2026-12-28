@@ -4,9 +4,6 @@ name: Update Board 20-Day Flow & Limits
 # 依赖 update-history（涨停池）与 update-sector-daily（逐日资金）先跑完；
 # 原因标签逐日缓存，缺哪天补哪天，失败不影响已有结果。
 on:
-  schedule:
-    - cron: '15 10 * * 1-5'   # 北京时间 18:15
-    - cron: '10 14 * * 1-5'   # 北京 22:10 补跑
   workflow_dispatch:
 
 permissions:
