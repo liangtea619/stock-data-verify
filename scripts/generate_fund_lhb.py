@@ -122,7 +122,15 @@ def _push2_top(name, fid, fields):
         ])
         t0 = time.time()
         try:
+            import http_guard as guard
+            guard.wait_domain(host)
             r = requests.get(host + path, headers=headers, timeout=20)
+            if r.status_code in (429, 403, 503):
+                guard.cooldown_domain(
+                    host,
+                    guard.COOLDOWN_ON_403 if r.status_code == 403 else guard.COOLDOWN_ON_429,
+                )
+                raise RuntimeError(f"HTTP {r.status_code} rate limited")
             j = r.json()
             diff = (j.get("data") or {}).get("diff") or []
             if j.get("rc") != 0 or not diff:
@@ -133,7 +141,7 @@ def _push2_top(name, fid, fields):
             last = e
             log(f"{name}: attempt {attempt+1} {host} FAIL {type(e).__name__}: {str(e)[:80]}")
             if attempt < 7:
-                time.sleep(8 + attempt * 3)
+                time.sleep(8 + attempt * 3 + random.uniform(0, 2))
     raise last
 
 
