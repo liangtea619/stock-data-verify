@@ -18,6 +18,7 @@
 """
 from __future__ import annotations
 
+import atexit
 import hashlib
 import json
 import os
@@ -150,6 +151,17 @@ def reset_stats() -> None:
             _STATS[k] = 0
     with _GATES_LOCK:
         _GATES.clear()
+
+
+def _print_stats_on_exit() -> None:
+    """进程退出时自动输出限流统计，便于 CI 日志汇总（接入本模块的脚本均生效）。"""
+    with _STATS_LOCK:
+        total = _STATS.get("requests", 0) + _STATS.get("cache_hits", 0)
+    if total > 0:
+        print(f"[http_guard] stats: {stats_summary()}", flush=True)
+
+
+atexit.register(_print_stats_on_exit)
 
 
 def _cache_path(url: str) -> Path:
