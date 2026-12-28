@@ -24,6 +24,7 @@ import pandas as pd
 # 东财 push2 有多个等价接入域名，限流按域名+IP 计。轮换可分散配额。
 _PUSH2_HOSTS = [
     "https://push2.eastmoney.com",
+    "https://push2delay.eastmoney.com",
     "https://82.push2.eastmoney.com",
     "https://48.push2.eastmoney.com",
     "https://29.push2.eastmoney.com",
@@ -140,9 +141,39 @@ def _push2_top(name, fid, fields):
         except Exception as e:
             last = e
             log(f"{name}: attempt {attempt+1} {host} FAIL {type(e).__name__}: {str(e)[:80]}")
+            # 部分 runner 出口上 requests 会被东财直接断开（RemoteDisconnected / 空响应），
+            # 换 curl 的 TLS/HTTP 栈同一 host 再试一次，成功即返回。
+            out = _curl_text(host + path, headers)
+            if out.startswith("{"):
+                try:
+                    j = json.loads(out)
+                    diff = (j.get("data") or {}).get("diff") or []
+                    if j.get("rc") == 0 and diff:
+                        log(f"{name}: rows={len(diff)} via={host} (curl) elapsed={time.time()-t0:.1f}s")
+                        return diff
+                except Exception:
+                    pass
             if attempt < 7:
                 time.sleep(8 + attempt * 3 + random.uniform(0, 2))
     raise last
+
+
+def _curl_text(url, headers):
+    """curl 兜底请求：部分出口上 requests 连接被对端直接关闭，curl 仍可正常握手。"""
+    import subprocess
+    try:
+        r = subprocess.run(
+            [
+                "curl", "-sS", "--max-time", "15", "--compressed",
+                "-H", f"User-Agent: {headers.get('User-Agent', _PUSH2_UA)}",
+                "-H", f"Referer: {headers.get('Referer', 'https://data.eastmoney.com/')}",
+                url,
+            ],
+            capture_output=True, text=True, timeout=20,
+        )
+        return (r.stdout or "").strip()
+    except Exception:
+        return ""
 
 
 def today_flow():
