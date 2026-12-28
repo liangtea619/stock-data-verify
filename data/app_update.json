@@ -1,15 +1,15 @@
 {
-  "versionCode": 19,
-  "versionName": "3.0",
-  "apkUrl": "https://cdn.jsdmirror.com/gh/liangtea619/stock-data-verify@befabd50c7c222bedb626146f36c069a4f209cad/apk/stock-analyzer-v3.0.apk",
+  "versionCode": 20,
+  "versionName": "3.1",
+  "apkUrl": "https://cdn.jsdmirror.com/gh/liangtea619/stock-data-verify@fedd1e519b2232c8268c7ac904d1c2d1b8532bc9/apk/stock-analyzer-v3.1.apk",
   "apkUrls": [
-    "https://cdn.jsdmirror.com/gh/liangtea619/stock-data-verify@befabd50c7c222bedb626146f36c069a4f209cad/apk/stock-analyzer-v3.0.apk",
-    "https://fastly.jsdelivr.net/gh/liangtea619/stock-data-verify@befabd50c7c222bedb626146f36c069a4f209cad/apk/stock-analyzer-v3.0.apk",
-    "https://cdn.jsdelivr.net/gh/liangtea619/stock-data-verify@befabd50c7c222bedb626146f36c069a4f209cad/apk/stock-analyzer-v3.0.apk",
-    "https://cdn.jsdmirror.com/gh/liangtea619/stock-data-verify@master/apk/stock-analyzer-v3.0.apk",
-    "https://github.com/liangtea619/stock-data-verify/releases/download/v3.0/stock-analyzer-v3.0.apk"
+    "https://cdn.jsdmirror.com/gh/liangtea619/stock-data-verify@fedd1e519b2232c8268c7ac904d1c2d1b8532bc9/apk/stock-analyzer-v3.1.apk",
+    "https://fastly.jsdelivr.net/gh/liangtea619/stock-data-verify@fedd1e519b2232c8268c7ac904d1c2d1b8532bc9/apk/stock-analyzer-v3.1.apk",
+    "https://cdn.jsdelivr.net/gh/liangtea619/stock-data-verify@fedd1e519b2232c8268c7ac904d1c2d1b8532bc9/apk/stock-analyzer-v3.1.apk",
+    "https://cdn.jsdmirror.com/gh/liangtea619/stock-data-verify@master/apk/stock-analyzer-v3.1.apk",
+    "https://github.com/liangtea619/stock-data-verify/releases/download/v3.1/stock-analyzer-v3.1.apk"
   ],
-  "notes": "1. 整体重构为同花顺式行情界面：底部导航改为 行情/涨跌停/搜索/复盘/更多，红涨绿跌紧凑布局\n2. 涨跌停复盘：20日逐日涨跌停个股、涨停原因、连板梯队、封板时间/封单额，支持按原因筛选与多条件排序；榜单个股近1年日K每日随榜单预抓，点开秒看\n3. 数据抓取优先级统一为 同花顺 → 东方财富 → 腾讯 → 新浪，含连续失败退避；云端改用同花顺优先抓取并逐日缓存\n4. 全市场搜索：离线索引 5701 只，仅搜索并点击个股时才按需抓近1年K线与财务，支持搜索历史与快捷设提醒\n5. 结构化复盘模板：每日复盘/明日计划/每周复盘/每月复盘四类固定栏目，自动带入当日涨跌停与主线数据，本地保存可回看\n6. 条件提醒整合：个股涨停/涨跌幅/主力净额等 10 类条件，支持搜索页与个股页快捷设置",
-  "publishedAt": "2026-12-28 19:29",
-  "sha256": "cb800df2a8a8aa47de1af0d511fd98a16d9c374bb2079c3323fe4980ea956a56"
+  "notes": "1. 系统性治理数据源限流：云端统一按域名限速、429/403 立即切源并冷却、Retry-After 与退避、URL/日K磁盘缓存\n2. GitHub Actions 收敛为单一串行编排，取代十余个并发 runner，消除多任务抢配额导致的 403/429\n3. 修复腾讯K线接口 501：改用 ifzq.gtimg.cn 并新增新浪备选；K线主抓腾讯，同花顺配额留给涨停原因\n4. App 端新增源级节流、429/403 精确冷却、详情内存缓存与复权因子缓存，切换个股不再反复触发限流",
+  "publishedAt": "2026-12-28 19:55",
+  "sha256": "3719ae06d449021e1c9118620f20766cfe86410ecfe985b4c9248a4809ae6aac"
 }
