@@ -8,17 +8,19 @@ from __future__ import annotations
 
 import json
 import re
-import ssl
+import threading
 import time
-import urllib.parse
-import urllib.request
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
+import http_guard as guard
+
 BJ = timezone(timedelta(hours=8))
-CTX = ssl.create_default_context()
-CTX.check_hostname = False
-CTX.verify_mode = ssl.CERT_NONE
+# K 线抓取并发闸门：避免多线程同时打同花顺触发 403/429
+_KLINE_GATE = threading.Semaphore(2)
+# 历史接口内容稳定，缓存一周；当日接口只缓存 10 分钟
+HISTORY_TTL = 7 * 86400
+TODAY_TTL = 600
 
 THS_UA = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
@@ -42,14 +44,19 @@ EM_DT_URL = (
     "&dpt=wz.ztzt&Pageindex={page}&pagesize=200&sort=fbt%3Aasc&date={date}"
 )
 THS_KLINE_URL = "https://d.10jqka.com.cn/v6/line/hs_{code}/01/last360.js"
+# 腾讯 web.ifzq.gtimg.cn 的 fqkline 常返回 501，改用 ifzq.gtimg.cn（实测稳定）
 QQ_KLINE_URL = (
-    "https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?"
+    "https://ifzq.gtimg.cn/appstock/app/fqkline/get?"
     "param={full},day,{beg},{end},320,qfq"
 )
 EM_KLINE_URL = (
     "https://push2his.eastmoney.com/api/qt/stock/kline/get?"
     "secid={secid}&fields1=f1,f2,f3&fields2=f51,f52,f53,f54,f55,f56,f57,f58,f59,f60,f61"
     "&klt=101&fqt=1&beg={beg}&end={end}"
+)
+SINA_KLINE_URL = (
+    "https://quotes.sina.cn/cn/api/jsonp_v2.php/var%20_x=/"
+    "CN_MarketDataService.getKLineData?symbol={full}&scale=240&ma=no&datalen=320"
 )
 KLINE_DAYS = 250
 MAX_PAGES = 5
@@ -59,22 +66,23 @@ def _log(msg: str) -> None:
     print(f"[sources] {msg}", flush=True)
 
 
-def http_get(url: str, headers: dict | None = None, timeout: int = 12, retries: int = 2) -> str:
-    last: Exception | None = None
-    for attempt in range(retries + 1):
-        try:
-            req = urllib.request.Request(url, headers=headers or QQ_UA)
-            with urllib.request.urlopen(req, timeout=timeout, context=CTX) as resp:
-                return resp.read().decode("utf-8", "ignore")
-        except Exception as exc:  # noqa: BLE001
-            last = exc
-            if attempt < retries:
-                time.sleep(0.4 * (attempt + 1))
-    raise last or RuntimeError("http_get failed")
+def http_get(
+    url: str,
+    headers: dict | None = None,
+    timeout: int = 12,
+    retries: int = 1,
+    cache_ttl: float = 0.0,
+    cooldown: bool = True,
+) -> str:
+    """统一走限流防护层；保留旧签名便于其他脚本直接复用。"""
+    return guard.http_get(
+        url, headers=headers or QQ_UA, timeout=timeout,
+        retries=retries, cache_ttl=cache_ttl, cooldown=cooldown,
+    )
 
 
-def _json(url: str, headers: dict | None = None) -> dict:
-    return json.loads(http_get(url, headers))
+def _json(url: str, headers: dict | None = None, cache_ttl: float = 0.0) -> dict:
+    return json.loads(http_get(url, headers, cache_ttl=cache_ttl))
 
 
 def _split_tags(raw: Any) -> list[str]:
@@ -120,10 +128,16 @@ def _secid(code: str) -> str:
     return ("1." if full.startswith("sh") else "0.") + str(code).zfill(6)
 
 
+def _ttl_for(date: str) -> float:
+    """历史交易日数据不会再变，长缓存；当日数据短缓存。"""
+    return TODAY_TTL if date >= datetime.now(BJ).strftime("%Y%m%d") else HISTORY_TTL
+
+
 def _thk_limit_up(date: str) -> list[dict]:
     out: list[dict] = []
+    ttl = _ttl_for(date)
     for page in range(1, MAX_PAGES + 1):
-        data = _json(THS_ZT_URL.format(date=date, page=page), THS_UA)
+        data = _json(THS_ZT_URL.format(date=date, page=page), THS_UA, cache_ttl=ttl)
         if data.get("status_code") != 0:
             break
         info = (data.get("data") or {}).get("info") or []
@@ -158,8 +172,9 @@ def _thk_limit_up(date: str) -> list[dict]:
 
 def _em_limit_up(date: str) -> list[dict]:
     out: list[dict] = []
+    ttl = _ttl_for(date)
     for page in range(0, MAX_PAGES):
-        data = _json(EM_ZT_URL.format(date=date, page=page), EM_UA).get("data") or {}
+        data = _json(EM_ZT_URL.format(date=date, page=page), EM_UA, cache_ttl=ttl).get("data") or {}
         pool = data.get("pool") or []
         # 东财历史日期会回退到当日，只有 qdate 与请求日期一致才采纳
         if page == 0 and data.get("qdate") and str(data["qdate"]) != date:
@@ -189,12 +204,14 @@ def _em_limit_up(date: str) -> list[dict]:
 
 
 def fetch_limit_up(date: str) -> tuple[list[dict], str]:
-    """涨停池：同花顺优先（含原因/连板/封板），东财备选。"""
+    """涨停池：同花顺优先（含原因/连板/封板），东财备选；限流立即切源。"""
     for name, fn in (("ths", _thk_limit_up), ("em", _em_limit_up)):
         try:
             rows = fn(date)
             if rows:
                 return rows, name
+        except guard.RateLimitedError as exc:
+            _log(f"涨停 {date} {name} 限流：{exc.status}，切备选源")
         except Exception as exc:  # noqa: BLE001
             _log(f"涨停 {date} {name} 失败：{type(exc).__name__}")
     return [], "none"
@@ -202,7 +219,8 @@ def fetch_limit_up(date: str) -> tuple[list[dict], str]:
 
 def _em_limit_down(date: str) -> list[dict]:
     out: list[dict] = []
-    data = _json(EM_DT_URL.format(date=date, page=0), EM_UA).get("data") or {}
+    data = _json(EM_DT_URL.format(date=date, page=0), EM_UA,
+                 cache_ttl=_ttl_for(date)).get("data") or {}
     if data.get("qdate") and str(data["qdate"]) != date:
         return []
     for r in data.get("pool") or []:
@@ -234,7 +252,7 @@ def fetch_limit_down(date: str) -> tuple[list[dict], str]:
 
 
 def _ths_kline(code: str) -> list[dict]:
-    text = http_get(THS_KLINE_URL.format(code=str(code).zfill(6)), THS_UA)
+    text = http_get(THS_KLINE_URL.format(code=str(code).zfill(6)), THS_UA, cache_ttl=3600)
     m = re.search(r"\(\s*(\{.*\})\s*\)", text, re.S)
     if not m:
         return []
@@ -266,7 +284,7 @@ def _qq_kline(code: str) -> list[dict]:
     full = _get_full_code(code)
     end = datetime.now(BJ).strftime("%Y-%m-%d")
     beg = (datetime.now(BJ) - timedelta(days=400)).strftime("%Y-%m-%d")
-    obj = _json(QQ_KLINE_URL.format(full=full, beg=beg, end=end), QQ_UA)
+    obj = _json(QQ_KLINE_URL.format(full=full, beg=beg, end=end), QQ_UA, cache_ttl=3600)
     node = (obj.get("data") or {}).get(full) or {}
     raw = node.get("qfqday") or node.get("day") or []
     rows = []
@@ -291,7 +309,7 @@ def _qq_kline(code: str) -> list[dict]:
 def _em_kline(code: str) -> list[dict]:
     beg = (datetime.now(BJ) - timedelta(days=400)).strftime("%Y%m%d")
     end = datetime.now(BJ).strftime("%Y%m%d")
-    obj = _json(EM_KLINE_URL.format(secid=_secid(code), beg=beg, end=end), EM_UA)
+    obj = _json(EM_KLINE_URL.format(secid=_secid(code), beg=beg, end=end), EM_UA, cache_ttl=3600)
     rows = []
     for line in ((obj.get("data") or {}).get("klines") or []):
         p = line.split(",")
@@ -312,33 +330,85 @@ def _em_kline(code: str) -> list[dict]:
     return rows[-KLINE_DAYS:]
 
 
+def _sina_kline(code: str) -> list[dict]:
+    """新浪日K（不复权，JSONP 格式），作为腾讯/东财之后的兜底。"""
+    full = _get_full_code(code)
+    text = http_get(SINA_KLINE_URL.format(full=full), {
+        "User-Agent": "Mozilla/5.0", "Referer": "https://finance.sina.com.cn/",
+    }, cache_ttl=3600)
+    start = text.find("(")
+    end = text.rfind(")")
+    if start < 0 or end <= start:
+        return []
+    try:
+        raw = json.loads(text[start + 1:end].strip().rstrip(";"))
+    except json.JSONDecodeError:
+        return []
+    rows = []
+    for r in raw:
+        try:
+            d = str(r.get("day") or "").replace("-", "")
+            c = float(r.get("close") or 0)
+            if len(d) != 8 or not d.isdigit() or c <= 0:
+                continue
+            rows.append({
+                "d": d,
+                "o": round(float(r.get("open") or 0), 2),
+                "c": round(c, 2),
+                "h": round(float(r.get("high") or 0), 2),
+                "l": round(float(r.get("low") or 0), 2),
+                "v": round(float(r.get("volume") or 0), 2),
+                "a": 0.0,
+            })
+        except (TypeError, ValueError):
+            continue
+    return rows[-KLINE_DAYS:]
+
+
 _THS_FAIL_STREAK = 0
 _THS_SKIP_UNTIL = 0.0
 
 
 def fetch_kline_1y(code: str) -> tuple[list[dict], str]:
-    """近1年日K：同花顺 → 腾讯 → 东财，按优先级降级；同花顺连续失败则短暂退避。"""
+    """近1年日K：腾讯前复权 → 新浪 → 东财 → 同花顺。
+
+    同花顺_rate 配额优先留给不可替代的涨停原因池；K 线由限流更宽松且原生支持
+    前复权的腾讯主抓，遇限流立即切源并冷却，避免整批任务被单一源拖垮。
+    """
     global _THS_FAIL_STREAK, _THS_SKIP_UNTIL
-    for name, fn in (("ths", _ths_kline), ("tencent", _qq_kline), ("em", _em_kline)):
-        if name == "ths" and time.time() < _THS_SKIP_UNTIL:
-            continue
-        try:
-            rows = fn(code)
-            if len(rows) >= 60:
+    with _KLINE_GATE:
+        for name, fn in (
+            ("tencent", _qq_kline),
+            ("sina", _sina_kline),
+            ("em", _em_kline),
+            ("ths", _ths_kline),
+        ):
+            if name == "ths" and time.time() < _THS_SKIP_UNTIL:
+                continue
+            try:
+                rows = fn(code)
+                if len(rows) >= 60:
+                    if name == "ths":
+                        _THS_FAIL_STREAK = 0
+                    return rows, name
                 if name == "ths":
-                    _THS_FAIL_STREAK = 0
-                    time.sleep(0.12)
-                return rows, name
-            if name == "ths":
-                raise RuntimeError("同花顺K线不足60根")
-        except Exception as exc:  # noqa: BLE001
-            if name == "ths":
-                _THS_FAIL_STREAK += 1
-                if _THS_FAIL_STREAK >= 3:
+                    raise RuntimeError("同花顺K线不足60根")
+            except guard.RateLimitedError as exc:
+                if name == "ths":
                     _THS_SKIP_UNTIL = time.time() + 600
-                    _log("同花顺K线连续失败，退避10分钟并降级腾讯")
-            else:
-                _log(f"K线 {code} {name} 失败：{type(exc).__name__}")
+                    _THS_FAIL_STREAK = 0
+                    _log(f"同花顺K线限流({exc.status})，退避10分钟")
+                else:
+                    _log(f"K线 {code} {name} 限流({exc.status})")
+            except Exception as exc:  # noqa: BLE001
+                if name == "ths":
+                    _THS_FAIL_STREAK += 1
+                    if _THS_FAIL_STREAK >= 3:
+                        _THS_SKIP_UNTIL = time.time() + 600
+                        _THS_FAIL_STREAK = 0
+                        _log("同花顺K线连续失败，退避10分钟")
+                else:
+                    _log(f"K线 {code} {name} 失败：{type(exc).__name__}")
     return [], "none"
 
 
