@@ -1,15 +1,14 @@
 {
-  "versionCode": 21,
-  "versionName": "3.2",
-  "apkUrl": "https://cdn.jsdmirror.com/gh/liangtea619/stock-data-verify@e3e86003b0690250a54d05b943141e49572b9240/apk/stock-analyzer-v3.2.apk",
+  "versionCode": 23,
+  "versionName": "3.4",
+  "apkUrl": "https://cdn.jsdelivr.net/gh/liangtea619/stock-data-verify@feb33211e884f89b9275b55cdaa679d4142054e4/apk/stock-analyzer-v3.4.apk",
   "apkUrls": [
-    "https://cdn.jsdmirror.com/gh/liangtea619/stock-data-verify@e3e86003b0690250a54d05b943141e49572b9240/apk/stock-analyzer-v3.2.apk",
-    "https://fastly.jsdelivr.net/gh/liangtea619/stock-data-verify@e3e86003b0690250a54d05b943141e49572b9240/apk/stock-analyzer-v3.2.apk",
-    "https://cdn.jsdelivr.net/gh/liangtea619/stock-data-verify@e3e86003b0690250a54d05b943141e49572b9240/apk/stock-analyzer-v3.2.apk",
-    "https://cdn.jsdmirror.com/gh/liangtea619/stock-data-verify@master/apk/stock-analyzer-v3.2.apk",
-    "https://github.com/liangtea619/stock-data-verify/releases/download/v3.2/stock-analyzer-v3.2.apk"
+    "https://cdn.jsdelivr.net/gh/liangtea619/stock-data-verify@feb33211e884f89b9275b55cdaa679d4142054e4/apk/stock-analyzer-v3.4.apk",
+    "https://fastly.jsdelivr.net/gh/liangtea619/stock-data-verify@feb33211e884f89b9275b55cdaa679d4142054e4/apk/stock-analyzer-v3.4.apk",
+    "https://cdn.jsdmirror.com/gh/liangtea619/stock-data-verify@feb33211e884f89b9275b55cdaa679d4142054e4/apk/stock-analyzer-v3.4.apk",
+    "https://github.com/liangtea619/stock-data-verify/releases/download/v3.4/stock-analyzer-v3.4.apk"
   ],
-  "notes": "1. 根治腾讯K线 501：确认是 stgw/WAF 按域名动态拦截页，改为三等价入口（web/proxy/ifzq）健康度轮换，501 只冷却被拦入口 5 分钟并自动切换\n2. 日K与周/月周期K线均支持入口轮换，不再因单一入口被封导致个股详情失败\n3. 延续 v3.1 统一限速、429/403 冷却、详情/复权因子缓存与云端串行调度",
-  "publishedAt": "2026-12-28 20:25",
-  "sha256": "69e63c371a33198328b976f64a6af40d0792be3448508a611d50f81a7892a047"
+  "notes": "1. 修复刷新后数据不是最新：新增 GitHub 提交 Atom 流作为 SHA 第二通道，api.github.com 被限流/不可达时仍能解析最新提交，不再退回 @master 的 12 小时 CDN 缓存；同时防止 CDN 旧副本覆盖本地新数据\n2. 行情页刷新会同时强制刷新市场数据，顶部数据时间/交易日与板块、涨停、复盘同步更新\n3. 个股详情等全屏页面适配状态栏与导航栏，不再与状态栏重叠\n4. 资金流抓取新增备用域名与 curl 兜底，减少数据滞后",
+  "publishedAt": "2026-12-28 21:24",
+  "sha256": "3ea2d6a652a2bd12718774d3598a8800c80b7b276f70204447a8b854232d2707"
 }
