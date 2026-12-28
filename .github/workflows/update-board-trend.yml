@@ -3,9 +3,6 @@ name: Update Top Board Trend
 # Top板块走势：资金榜Top板块近15日指数走势 + 形态判断。依赖 flow.json 已更新。
 # 交易日 17:50 运行，可手动触发验证。
 on:
-  schedule:
-    - cron: '50 9 * * 1-5'   # 北京时间 17:50
-    - cron: '55 13 * * 1-5'   # 北京 21:55 补跑
   workflow_dispatch:
 
 permissions:
