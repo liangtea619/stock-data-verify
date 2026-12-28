@@ -58,9 +58,9 @@ def atomic_write(name: str, payload: dict) -> None:
 
 
 def http_get(url: str, headers: dict, timeout: int = 15) -> str:
+    import http_guard as guard
     try:
-        req = urllib.request.Request(url, headers=headers)
-        return urllib.request.urlopen(req, timeout=timeout).read().decode("utf-8", "ignore")
+        return guard.http_get(url, headers=headers, timeout=timeout, retries=1, cache_ttl=600)
     except Exception:
         # curl 的 TLS 指纹在部分网络更稳定
         return subprocess.run(["curl", "-s", "--max-time", str(timeout + 3), url],
