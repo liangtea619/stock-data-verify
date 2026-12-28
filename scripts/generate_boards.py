@@ -137,8 +137,8 @@ def _seal_time(value) -> str:
 # ---------------- 同花顺涨停池：涨停原因概念标签 ----------------
 
 def _http_get(url: str, headers: dict, timeout: int = 20) -> str:
-    req = urllib.request.Request(url, headers=headers)
-    return urllib.request.urlopen(req, timeout=timeout).read().decode("utf-8", "ignore")
+    import http_guard as guard
+    return guard.http_get(url, headers=headers, timeout=timeout, retries=1, cache_ttl=600)
 
 
 def fetch_ths_limit_pool(date: str) -> list[dict]:
