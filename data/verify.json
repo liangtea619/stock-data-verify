@@ -1,9 +1,9 @@
 {
- "generatedAt": "2026-12-26T03:16:20+08:00",
- "tradeDate": "20261225",
- "pass": 21,
- "fail": 2,
- "total": 23,
+ "generatedAt": "2026-12-28T20:59:38+08:00",
+ "tradeDate": "20261228",
+ "pass": 30,
+ "fail": 0,
+ "total": 30,
  "checks": [
   {
    "name": "history: zt 覆盖全部交易日",
@@ -26,7 +26,7 @@
   {
    "name": "history: stockStats 代码集合与明细一致",
    "ok": true,
-   "detail": "922 vs 922",
+   "detail": "686 vs 686",
    "group": "internal"
   },
   {
@@ -127,27 +127,69 @@
   },
   {
    "name": "tradeDate: 各数据集未出现多版本混杂",
-   "ok": false,
-   "detail": "20261221 / 20261222 / 20261225",
+   "ok": true,
+   "detail": "20261225 / 20261228",
    "group": "internal"
   },
   {
-   "name": "东财真值: 20261222 涨停只数一致",
+   "name": "东财真值: 20261228 涨停只数一致",
    "ok": true,
-   "detail": "本仓 32 vs 东财 32",
+   "detail": "本仓 44 vs 东财 44",
    "group": "truth"
   },
   {
    "name": "东财真值: boards.limitUpCount 一致",
-   "ok": false,
-   "detail": "24 vs 32",
+   "ok": true,
+   "detail": "44 vs 44",
    "group": "truth"
+  },
+  {
+   "name": "daily_limit: limitUp 覆盖全部交易日",
+   "ok": true,
+   "detail": "",
+   "group": "internal"
+  },
+  {
+   "name": "daily_limit: 每日涨停代码无重复",
+   "ok": true,
+   "detail": "dup=0",
+   "group": "internal"
+  },
+  {
+   "name": "daily_limit: summary 涨跌停数与明细一致",
+   "ok": true,
+   "detail": "",
+   "group": "internal"
+  },
+  {
+   "name": "daily_limit: 全市场搜索索引完整",
+   "ok": true,
+   "detail": "count=5387",
+   "group": "internal"
+  },
+  {
+   "name": "daily_limit: 记录实际命中数据源",
+   "ok": true,
+   "detail": "",
+   "group": "internal"
+  },
+  {
+   "name": "stock_kline1y: count 与实际K线数一致",
+   "ok": true,
+   "detail": "114 vs 114",
+   "group": "internal"
+  },
+  {
+   "name": "stock_kline1y: 每只K线长度与日期升序正确",
+   "ok": true,
+   "detail": "",
+   "group": "internal"
   }
  ],
  "truth": {
-  "ok": false,
+  "ok": true,
   "skipped": false,
-  "detail": "20261222 涨停 32 只，本仓逐代码核对"
+  "detail": "20261228 涨停 44 只，本仓逐代码核对"
  },
  "source": "scripts/verify_data.py · GitHub Actions 每日 21:10"
 }
