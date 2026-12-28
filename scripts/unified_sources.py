@@ -46,11 +46,15 @@ EM_DT_URL = (
     "&dpt=wz.ztzt&Pageindex={page}&pagesize=200&sort=fbt%3Aasc&date={date}"
 )
 THS_KLINE_URL = "https://d.10jqka.com.cn/v6/line/hs_{code}/01/last360.js"
-# 腾讯 web.ifzq.gtimg.cn 的 fqkline 常返回 501，改用 ifzq.gtimg.cn（实测稳定）
-QQ_KLINE_URL = (
-    "https://ifzq.gtimg.cn/appstock/app/fqkline/get?"
-    "param={full},day,{beg},{end},320,qfq"
+# 腾讯前复权 K 线有 3 个等价入口，数据口径完全一致。
+# stgw/WAF 会按「域名 + 出口IP + 时间」动态对某个入口返回 501 拦截页，
+# 因此不固定单一 host，而是按入口健康度轮换（根治 501 的关键）。
+TENCENT_KLINE_ENTRIES = (
+    ("web", "https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param={full},day,{beg},{end},320,qfq"),
+    ("proxy", "https://proxy.finance.qq.com/ifzqgtimg/appstock/app/fqkline/get?param={full},day,{beg},{end},320,qfq"),
+    ("ifzq", "https://ifzq.gtimg.cn/appstock/app/fqkline/get?param={full},day,{beg},{end},320,qfq"),
 )
+QQ_KLINE_URL = TENCENT_KLINE_ENTRIES[0][1]
 EM_KLINE_URL = (
     "https://push2his.eastmoney.com/api/qt/stock/kline/get?"
     "secid={secid}&fields1=f1,f2,f3&fields2=f51,f52,f53,f54,f55,f56,f57,f58,f59,f60,f61"
@@ -282,30 +286,52 @@ def _ths_kline(code: str) -> list[dict]:
     return rows[-KLINE_DAYS:]
 
 
+_TENCENT_PREFERRED = 0
+_TENCENT_WAF_COOLDOWN = 300.0
+
+
 def _qq_kline(code: str) -> list[dict]:
+    """腾讯前复权 K 线：3 个等价入口按健康度轮换，WAF 501 只冷却被拦入口。"""
+    global _TENCENT_PREFERRED
     full = _get_full_code(code)
     end = datetime.now(BJ).strftime("%Y-%m-%d")
     beg = (datetime.now(BJ) - timedelta(days=400)).strftime("%Y-%m-%d")
-    obj = _json(QQ_KLINE_URL.format(full=full, beg=beg, end=end), QQ_UA, cache_ttl=3600)
-    node = (obj.get("data") or {}).get(full) or {}
-    raw = node.get("qfqday") or node.get("day") or []
-    rows = []
-    for r in raw:
-        if len(r) < 6:
+    order = [_TENCENT_PREFERRED] + [i for i in range(len(TENCENT_KLINE_ENTRIES)) if i != _TENCENT_PREFERRED]
+    for i in order:
+        name, tpl = TENCENT_KLINE_ENTRIES[i]
+        if not guard.domain_available(tpl):
             continue
         try:
-            rows.append({
-                "d": str(r[0]).replace("-", ""),
-                "o": round(float(r[1]), 2),
-                "c": round(float(r[2]), 2),
-                "h": round(float(r[3]), 2),
-                "l": round(float(r[4]), 2),
-                "v": round(float(r[5]), 2),
-                "a": 0.0,
-            })
-        except (TypeError, ValueError):
+            obj = _json(tpl.format(full=full, beg=beg, end=end), QQ_UA, cache_ttl=3600)
+        except guard.WafBlockedError as exc:
+            guard.cooldown_domain(exc.host, _TENCENT_WAF_COOLDOWN)
+            _log(f"腾讯入口 {name} 被 WAF 拦截(501)，冷却 5 分钟并轮换")
             continue
-    return rows[-KLINE_DAYS:]
+        except Exception as exc:  # noqa: BLE001
+            _log(f"腾讯入口 {name} 失败：{type(exc).__name__}")
+            continue
+        node = (obj.get("data") or {}).get(full) or {}
+        raw = node.get("qfqday") or node.get("day") or []
+        rows = []
+        for r in raw:
+            if len(r) < 6:
+                continue
+            try:
+                rows.append({
+                    "d": str(r[0]).replace("-", ""),
+                    "o": round(float(r[1]), 2),
+                    "c": round(float(r[2]), 2),
+                    "h": round(float(r[3]), 2),
+                    "l": round(float(r[4]), 2),
+                    "v": round(float(r[5]), 2),
+                    "a": 0.0,
+                })
+            except (TypeError, ValueError):
+                continue
+        if rows:
+            _TENCENT_PREFERRED = i
+            return rows[-KLINE_DAYS:]
+    return []
 
 
 def _em_kline(code: str) -> list[dict]:
