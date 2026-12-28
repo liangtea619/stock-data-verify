@@ -97,12 +97,13 @@ def fetch_quotes(codes: list[str]) -> tuple[dict[str, float], dict[str, str]]:
     for start in range(0, len(codes), 50):
         batch = codes[start:start + 50]
         query = ",".join(symbol(c) for c in batch)
-        req = urllib.request.Request(
-            f"https://qt.gtimg.cn/q={query}",
-            headers={"User-Agent": "Mozilla/5.0", "Referer": "https://gu.qq.com/"},
-        )
+        import http_guard as guard
         try:
-            text = urllib.request.urlopen(req, timeout=20).read().decode("gbk", "ignore")
+            text = guard.http_get(
+                f"https://qt.gtimg.cn/q={query}",
+                headers={"User-Agent": "Mozilla/5.0", "Referer": "https://gu.qq.com/"},
+                timeout=20, retries=1, encoding="gbk",
+            )
         except Exception as exc:  # noqa: BLE001 - 单批失败不阻塞其余批次
             log(f"  腾讯快照批次失败（{type(exc).__name__}），跳过 {len(batch)} 只")
             continue
