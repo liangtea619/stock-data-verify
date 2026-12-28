@@ -7,9 +7,6 @@ name: Update Stock Data
 # 涨停板 / 情绪（boards / ztperf / history / flow 等）由各自 workflow 独立更新，不受影响。
 # 脚本幂等：数据无变化时不提交，重复触发不会产生重复 commit。
 on:
-  schedule:
-    - cron: '5 9 * * 1-5'    # 周一至周五 UTC 09:05 = 北京 17:05
-    - cron: '35 13 * * 1-5'   # 北京 21:35 补跑
   workflow_dispatch:
 
 permissions:
