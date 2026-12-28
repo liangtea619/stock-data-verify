@@ -31,6 +31,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
         elif kind == "501":
             self.send_response(501)
             self.end_headers()
+            self.wfile.write(b"<!DOCTYPE html><script>location.href='https://waf.tencent.com/501page.html'</script>")
+        elif kind == "501plain":
+            self.send_response(501)
+            self.end_headers()
         else:
             self.send_response(200)
             self.end_headers()
@@ -74,12 +78,20 @@ def main() -> int:
 
     guard.reset_stats()  # 清除 429/403 造成的域名冷却，继续验证其他机制
 
-    # 3) 501 不重试
+    # 3) WAF 501 识别为 WafBlockedError（带 host）；普通 501 不重试
     try:
-        guard.http_get(base + "/501", retries=3)
+        guard.http_get(base + "/501", retries=3, cooldown=False)
+        raise AssertionError("WAF 501 should raise WafBlockedError")
+    except guard.WafBlockedError as e:
+        assert e.status == 501 and e.host == "127.0.0.1"
+    guard.cooldown_domain("localhost", 300)
+    assert not guard.domain_available("localhost") and guard.domain_available("127.0.0.1"), \
+        "WAF 冷却应只影响被拦入口，不影响其他等价入口"
+    try:
+        guard.http_get(base + "/501plain", retries=3, cooldown=False)
         raise AssertionError("501 should raise")
     except RuntimeError as e:
-        assert "501" in str(e)
+        assert "501" in str(e) and not isinstance(e, guard.WafBlockedError)
 
     # 4) 磁盘缓存命中，不重复请求
     guard.reset_stats()
