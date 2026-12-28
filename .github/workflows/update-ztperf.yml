@@ -3,9 +3,6 @@ name: Update Limit-Up Next-Day Performance
 # 赚钱效应：前5交易日涨停股在今日的表现。依赖 index.json / boards.json 已更新。
 # 交易日 17:30 运行（在 data/boards/fund 之后），可手动触发验证。
 on:
-  schedule:
-    - cron: '30 9 * * 1-5'   # 北京时间 17:30
-    - cron: '45 13 * * 1-5'   # 北京 21:45 补跑
   workflow_dispatch:
 
 permissions:
