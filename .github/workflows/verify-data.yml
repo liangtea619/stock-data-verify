@@ -3,8 +3,6 @@ name: Verify Data Accuracy
 # 每日盘后核验汇总数据集的准确性（纯标准库，约 10 秒）；
 # 结果写成 data/verify.json 供 App「数据体检」页展示，FAIL 时 workflow 仍标红。
 on:
-  schedule:
-    - cron: '10 13 * * 1-5'   # UTC 13:10 = 北京 21:10（数据生成完成后）
   workflow_dispatch:
   # 不再用 workflow_run 监听 9 个上游：每次上游完成都会触发一次体检，
   # 一天下来 verify 被触发几十次，全部挤在同一个 stock-data 并发组里排队，
