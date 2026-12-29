@@ -1,14 +1,14 @@
 {
-  "versionCode": 25,
-  "versionName": "3.6",
-  "apkUrl": "https://cdn.jsdelivr.net/gh/liangtea619/stock-data-verify@f8f89515a6ae09ccae74bfdf18e2ff73f5aaf674/apk/stock-analyzer-v3.6.apk",
+  "versionCode": 26,
+  "versionName": "3.7",
+  "apkUrl": "https://cdn.jsdelivr.net/gh/liangtea619/stock-data-verify@a5f26790e9646e56d79920ad0f500d2798f83f33/apk/stock-analyzer-v3.7.apk",
   "apkUrls": [
-    "https://cdn.jsdelivr.net/gh/liangtea619/stock-data-verify@f8f89515a6ae09ccae74bfdf18e2ff73f5aaf674/apk/stock-analyzer-v3.6.apk",
-    "https://fastly.jsdelivr.net/gh/liangtea619/stock-data-verify@f8f89515a6ae09ccae74bfdf18e2ff73f5aaf674/apk/stock-analyzer-v3.6.apk",
-    "https://cdn.jsdmirror.com/gh/liangtea619/stock-data-verify@f8f89515a6ae09ccae74bfdf18e2ff73f5aaf674/apk/stock-analyzer-v3.6.apk",
-    "https://github.com/liangtea619/stock-data-verify/releases/download/v3.6/stock-analyzer-v3.6.apk"
+    "https://cdn.jsdelivr.net/gh/liangtea619/stock-data-verify@a5f26790e9646e56d79920ad0f500d2798f83f33/apk/stock-analyzer-v3.7.apk",
+    "https://fastly.jsdelivr.net/gh/liangtea619/stock-data-verify@a5f26790e9646e56d79920ad0f500d2798f83f33/apk/stock-analyzer-v3.7.apk",
+    "https://cdn.jsdmirror.com/gh/liangtea619/stock-data-verify@a5f26790e9646e56d79920ad0f500d2798f83f33/apk/stock-analyzer-v3.7.apk",
+    "https://github.com/liangtea619/stock-data-verify/releases/download/v3.7/stock-analyzer-v3.7.apk"
   ],
-  "notes": "1. 修复涨跌停数据刷新后仍是昨日的问题：补抓脚本窗口不再依赖可能滞后的 board_20d/history，盘后自动包含当日；修复补抓 workflow 因无跌停缓存导致 git add 失败、以及提交范围误带 workflow 文件的问题\n2. 涨跌停页刷新时明确提示数据实际交易日；数据尚未生成时显示「补抓」一键触发云端重抓\n3. 主调度新增 18:30 兜底定时，降低 GitHub Actions 延迟/漏触发影响",
-  "publishedAt": "2026-12-29 20:51",
-  "sha256": "78002b85bac4aec24791a09107f20967705f079d440efa003fda34f68d851ea2"
+  "notes": "1. 修复数据流水线覆盖 App 更新清单的问题（v3.6 清单曾被回滚为 v3.5）\n2. 复盘页周期条默认定位到最新交易日，不再显示 20 天前的旧日期\n3. 修复设置页把静态股票目录判为「数据较旧」的误报\n4. 同步个股详情数据源说明文案",
+  "publishedAt": "2026-12-29 21:53",
+  "sha256": "8bcfea3ea20306ae341324231fd62c9ac621d6be01f26d789e7d68bc2eec7500"
 }
