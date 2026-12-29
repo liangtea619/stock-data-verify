@@ -114,6 +114,13 @@ def main() -> int:
     reason_hist = load_json(DATA / "zt_reason_history.json", {}) or {}
     base_days = list(b20.get("days") or hist.get("days") or [])
     latest = str(b20.get("tradeDate") or hist.get("tradeDate") or datetime.now(BJ).strftime("%Y%m%d"))
+    # board_20d/history 未及时更新时，独立补抓仍要能覆盖当天收盘后的涨停/跌停
+    now_bj = datetime.now(BJ)
+    today_probe = ""
+    if now_bj.weekday() < 5 and now_bj.hour >= 15:
+        today_probe = now_bj.strftime("%Y%m%d")
+        if today_probe > latest:
+            latest = today_probe
     if latest not in base_days:
         base_days = base_days + [latest]
     days = base_days[-20:]
@@ -124,13 +131,15 @@ def main() -> int:
     sources: dict[str, dict[str, str]] = {"limitUp": {}, "limitDown": {}}
     summary: dict[str, dict] = {}
 
-    for day in days:
+    for day in list(days):
         cache = cached_day_limit(day)
         if cache:
             rows, src = cache
         else:
             rows, src = us.fetch_limit_up(day)
-            save_day_limit(day, rows, src)
+            # 当日非交易日/数据源未出数时不写空缓存，避免后续重试被空缓存挡住
+            if not (day == today_probe and not rows):
+                save_day_limit(day, rows, src)
         # 历史日期若同花顺仅返回空，降级到既有涨停原因历史
         if not rows:
             for r in (reason_hist.get("days") or {}).get(day, []):
@@ -155,7 +164,12 @@ def main() -> int:
             drows, dsrc = dcache
         else:
             drows, dsrc = us.fetch_limit_down(day)
-            save_day_dt(day, drows, dsrc)
+            if not (day == today_probe and not drows):
+                save_day_dt(day, drows, dsrc)
+        if day == today_probe and not rows and not drows:
+            log(f"  {day}: 今日暂无涨跌停数据，跳过")
+            days = [d for d in days if d != day]
+            continue
         if not drows:
             # 东财跌停池仅当日可用，历史日沿用既有缓存
             dt_days = reason_hist.get("dtDays") or {}
