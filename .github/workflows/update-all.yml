@@ -11,6 +11,7 @@ name: Update All Market Data (Serialized)
 on:
   schedule:
     - cron: '5 9 * * 1-5'    # 北京时间 17:05
+    - cron: '30 10 * * 1-5'  # 北京时间 18:30 兜底（GitHub 定时队列偶发延迟/漏触发）
     - cron: '30 13 * * 1-5'  # 北京时间 21:30 补跑一轮（限流恢复后补齐当日数据）
   workflow_dispatch:
 
