@@ -27,12 +27,17 @@ jobs:
           git config user.name "stock-data-bot"
           git config user.email "stock-data-bot@users.noreply.github.com"
           git fetch origin master
-          git add data/daily_limit.json data/stock_kline1y.json data/cache/limit_up_*.json data/cache/limit_down_*.json
+          git add data/daily_limit.json data/stock_kline1y.json
+          # 跌停缓存并非每日都有，通配符无匹配会让 git add 直接 fatal 退出
+          if compgen -G "data/cache/limit_up_*.json" > /dev/null; then git add data/cache/limit_up_*.json; fi
+          if compgen -G "data/cache/limit_down_*.json" > /dev/null; then git add data/cache/limit_down_*.json; fi
           if git diff --cached --quiet origin/master; then
             echo "No daily limit changes."
           else
             git reset --soft origin/master
-            git add data/daily_limit.json data/stock_kline1y.json data/cache/limit_up_*.json data/cache/limit_down_*.json
+            git add data/daily_limit.json data/stock_kline1y.json
+            if compgen -G "data/cache/limit_up_*.json" > /dev/null; then git add data/cache/limit_up_*.json; fi
+            if compgen -G "data/cache/limit_down_*.json" > /dev/null; then git add data/cache/limit_down_*.json; fi
             git commit -m "chore: update daily limit reasons and 1y kline $(date -u +%Y-%m-%dT%H:%M:%SZ)"
             git push origin HEAD:master
             echo "Pushed daily limit and 1y kline data."
