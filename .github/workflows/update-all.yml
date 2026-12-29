@@ -93,6 +93,9 @@ jobs:
           git config user.name "stock-data-bot"
           git config user.email "stock-data-bot@users.noreply.github.com"
           git fetch origin master
+          # 更新清单由发版流程单独维护；本流水线 checkout 时刻可能早于发版提交，
+          # 若直接 git add data/ 会把新版本清单覆盖回旧版本，导致手机端检查更新拿不到最新 APK。
+          git checkout origin/master -- data/app_update.json
           git add data/
           # 大体积临时缓存走 actions/cache，不污染仓库 git 历史
           git reset -q -- data/cache/http data/cache/kline_1y
