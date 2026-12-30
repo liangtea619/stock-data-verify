@@ -1,0 +1,52 @@
+name: Update Daily Limit & 1Y Kline
+
+# 逐日涨跌停明细/原因（同花顺优先 → 东财/腾讯兜底）+ 榜单个股近1年日K。
+# 独立并发组，避免与其他抓取排队；逐日缓存提交到仓库以保留历史。
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-limit
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/generate_daily_limit.py --deadline 14 --workers 4
+      - name: Commit if changed
+        id: commit
+        run: |
+          git config user.name "stock-data-bot"
+          git config user.email "stock-data-bot@users.noreply.github.com"
+          git fetch origin master
+          git add data/daily_limit.json data/stock_kline1y.json
+          # 跌停缓存并非每日都有，通配符无匹配会让 git add 直接 fatal 退出
+          if compgen -G "data/cache/limit_up_*.json" > /dev/null; then git add data/cache/limit_up_*.json; fi
+          if compgen -G "data/cache/limit_down_*.json" > /dev/null; then git add data/cache/limit_down_*.json; fi
+          if git diff --cached --quiet origin/master; then
+            echo "No daily limit changes."
+            echo "pushed=false" >> "$GITHUB_OUTPUT"
+          else
+            git reset --soft origin/master
+            git add data/daily_limit.json data/stock_kline1y.json
+            if compgen -G "data/cache/limit_up_*.json" > /dev/null; then git add data/cache/limit_up_*.json; fi
+            if compgen -G "data/cache/limit_down_*.json" > /dev/null; then git add data/cache/limit_down_*.json; fi
+            git commit -m "chore: update daily limit reasons and 1y kline $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            git push origin HEAD:master
+            echo "Pushed daily limit and 1y kline data."
+            echo "pushed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Purge jsDelivr branch cache
+        if: steps.commit.outputs.pushed == 'true'
+        run: |
+          curl -sS --max-time 15 "https://purge.jsdelivr.net/gh/liangtea619/stock-data-verify@master/data/daily_limit.json" || true
