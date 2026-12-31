@@ -1,5 +1,5 @@
 {
- "generatedAt": "2027-01-01T01:33:13+08:00",
+ "generatedAt": "2027-01-01T02:27:27+08:00",
  "tradeDate": "20261231",
  "pass": 30,
  "fail": 0,
@@ -26,7 +26,7 @@
   {
    "name": "history: stockStats 代码集合与明细一致",
    "ok": true,
-   "detail": "613 vs 613",
+   "detail": "629 vs 629",
    "group": "internal"
   },
   {
@@ -128,7 +128,7 @@
   {
    "name": "tradeDate: 各数据集未出现多版本混杂",
    "ok": true,
-   "detail": "20261230 / 20261231",
+   "detail": "20261231",
    "group": "internal"
   },
   {
