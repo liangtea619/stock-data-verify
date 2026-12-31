@@ -1,6 +1,6 @@
 {
- "generatedAt": "2026-12-31T04:51:40+08:00",
- "tradeDate": "20261230",
+ "generatedAt": "2027-01-01T01:33:13+08:00",
+ "tradeDate": "20261231",
  "pass": 30,
  "fail": 0,
  "total": 30,
@@ -26,7 +26,7 @@
   {
    "name": "history: stockStats 代码集合与明细一致",
    "ok": true,
-   "detail": "649 vs 649",
+   "detail": "613 vs 613",
    "group": "internal"
   },
   {
@@ -128,19 +128,19 @@
   {
    "name": "tradeDate: 各数据集未出现多版本混杂",
    "ok": true,
-   "detail": "20261230",
+   "detail": "20261230 / 20261231",
    "group": "internal"
   },
   {
-   "name": "东财真值: 20261230 涨停只数一致",
+   "name": "东财真值: 20261231 涨停只数一致",
    "ok": true,
-   "detail": "本仓 41 vs 东财 41",
+   "detail": "本仓 77 vs 东财 77",
    "group": "truth"
   },
   {
    "name": "东财真值: boards.limitUpCount 一致",
    "ok": true,
-   "detail": "41 vs 41",
+   "detail": "77 vs 77",
    "group": "truth"
   },
   {
@@ -176,7 +176,7 @@
   {
    "name": "stock_kline1y: count 与实际K线数一致",
    "ok": true,
-   "detail": "109 vs 109",
+   "detail": "110 vs 110",
    "group": "internal"
   },
   {
@@ -189,7 +189,7 @@
  "truth": {
   "ok": true,
   "skipped": false,
-  "detail": "20261230 涨停 41 只，本仓逐代码核对"
+  "detail": "20261231 涨停 77 只，本仓逐代码核对"
  },
  "source": "scripts/verify_data.py · GitHub Actions 每日 21:10"
 }
